@@ -1,0 +1,5334 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>CIAM + AI 空间语义精选图谱</title>
+  <style>
+    :root {
+      --black: #000000;
+      --ink: #111111;
+      --text: #202020;
+      --muted: #666666;
+      --line: #bdbdbd;
+      --line-strong: #737373;
+      --paper: #ffffff;
+      --panel: #f4f4f4;
+      --panel-soft: #fafafa;
+      --chip: #e7e7e7;
+      --ai-red: #65000b;
+      --ai-red-soft: rgba(101, 0, 11, 0.16);
+      --ai-core: #e9e9e9;
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.12);
+      --radius: 8px;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      letter-spacing: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      background:
+        linear-gradient(90deg, rgba(0, 0, 0, 0.035) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(0, 0, 0, 0.035) 1px, transparent 1px),
+        var(--paper);
+      background-size: 42px 42px;
+      color: var(--text);
+    }
+
+    button,
+    input {
+      font: inherit;
+      letter-spacing: 0;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 7px;
+      cursor: pointer;
+      min-height: 36px;
+      transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+    }
+
+    button:hover {
+      background: var(--chip);
+      border-color: var(--line-strong);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.active {
+      background: var(--black);
+      border-color: var(--black);
+      color: var(--paper);
+    }
+
+    button:disabled {
+      cursor: wait;
+      opacity: 0.55;
+      transform: none;
+    }
+
+    .app {
+      height: 100vh;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      overflow: hidden;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: minmax(260px, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+      min-height: 82px;
+      max-height: 104px;
+      padding: 10px 16px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: clamp(20px, 1.8vw, 30px);
+      line-height: 1;
+      font-weight: 760;
+      color: var(--black);
+    }
+
+    .title-wrap p {
+      display: -webkit-box;
+      margin: 6px 0 0;
+      max-width: 900px;
+      overflow: hidden;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--muted);
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .meta-item {
+      min-width: 82px;
+      padding: 7px 9px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel-soft);
+      text-align: right;
+    }
+
+    .meta-item strong {
+      display: block;
+      font-size: 16px;
+      line-height: 1.1;
+      color: var(--black);
+    }
+
+    .meta-item span {
+      display: block;
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .workspace {
+      position: relative;
+      display: grid;
+      grid-template-columns: clamp(240px, 18vw, 286px) minmax(0, 1fr);
+      gap: 12px;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      padding: 12px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-rows: auto minmax(0, 0.58fr) minmax(0, 0.42fr);
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.3;
+      font-weight: 760;
+      color: var(--black);
+    }
+
+    .panel-header p {
+      display: -webkit-box;
+      margin: 5px 0 0;
+      overflow: hidden;
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--muted);
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    .control-body {
+      min-height: 0;
+      padding: 12px;
+      overflow: auto;
+    }
+
+    .control-group {
+      margin-bottom: 12px;
+    }
+
+    .control-label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 720;
+      color: var(--black);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .segmented button {
+      padding: 0 8px;
+      font-size: 12px;
+      white-space: normal;
+      line-height: 1.25;
+    }
+
+    .search {
+      width: 100%;
+      height: 38px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--paper);
+      color: var(--ink);
+      outline: none;
+    }
+
+    .search:focus {
+      border-color: var(--black);
+    }
+
+    .legend {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .legend li {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      align-items: center;
+      gap: 8px;
+      min-height: 24px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .dot-key {
+      display: block;
+      width: 14px;
+      height: 14px;
+      border: 1px solid var(--black);
+      border-radius: 50%;
+      background: var(--paper);
+    }
+
+    .line-key {
+      display: block;
+      width: 18px;
+      height: 0;
+      border-top: 3px solid var(--relation-color, var(--line-strong));
+      position: relative;
+    }
+
+    .line-key::after {
+      content: "";
+      position: absolute;
+      right: -1px;
+      top: -5px;
+      border-left: 6px solid var(--relation-color, var(--line-strong));
+      border-top: 4px solid transparent;
+      border-bottom: 4px solid transparent;
+    }
+
+    .relation-toggles {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .relation-toggles button {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+      padding: 5px 8px;
+      text-align: left;
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .relation-toggles button[data-relation="all"] {
+      grid-column: 1 / -1;
+    }
+
+    .relation-overview {
+      position: absolute;
+      top: 80px;
+      left: 12px;
+      right: 12px;
+      z-index: 4;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+      align-items: stretch;
+      pointer-events: auto;
+    }
+
+    .relation-mode-bar,
+    .relation-overview-list {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .relation-mode-bar {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      gap: 4px;
+      padding: 5px;
+      align-content: center;
+    }
+
+    .relation-mode-bar button {
+      min-height: 30px;
+      padding: 4px 8px;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 760;
+    }
+
+    .relation-overview-list {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 4px;
+      padding: 5px;
+    }
+
+    .relation-pill {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 6px;
+      min-height: 30px;
+      padding: 4px 6px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--text);
+      font-size: 11px;
+      line-height: 1.2;
+      text-align: left;
+    }
+
+    .relation-pill .relation-name {
+      overflow: visible;
+      white-space: normal;
+      line-height: 1.18;
+    }
+
+    .relation-pill .relation-count {
+      min-width: 22px;
+      padding: 1px 5px;
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.82;
+    }
+
+    .dot-key.pre {
+      background: #d9d9d9;
+    }
+
+    .dot-key.early {
+      background: #f2f2f2;
+    }
+
+    .dot-key.ciam {
+      background: #ffffff;
+      border-width: 2px;
+    }
+
+    .dot-key.post {
+      background: #8f8f8f;
+    }
+
+    .dot-key.late {
+      background: #4f4f4f;
+    }
+
+    .dot-key.ai {
+      background: var(--ai-core);
+      border-color: var(--ai-red);
+      border-width: 3px;
+    }
+
+    .axis-note {
+      display: grid;
+      gap: 6px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text);
+    }
+
+    .axis-note div {
+      padding: 6px 8px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+    }
+
+    .node-list {
+      display: grid;
+      gap: 7px;
+      max-height: 34vh;
+      overflow: auto;
+      padding-right: 3px;
+    }
+
+    .node-row {
+      display: grid;
+      grid-template-columns: 46px 1fr;
+      gap: 8px;
+      align-items: start;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel-soft);
+      cursor: pointer;
+    }
+
+    .node-row:hover,
+    .node-row.active {
+      background: var(--black);
+      color: var(--paper);
+      border-color: var(--black);
+    }
+
+    .node-row time {
+      font-size: 12px;
+      font-weight: 720;
+      color: inherit;
+    }
+
+    .node-row strong {
+      display: block;
+      font-size: 12px;
+      line-height: 1.35;
+      color: inherit;
+    }
+
+    .node-row span {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      opacity: 0.72;
+      color: inherit;
+    }
+
+    .graph-shell {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(340px, 27vw, 520px);
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.96);
+    }
+
+    .graph-main {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      border-right: 1px solid var(--line);
+      background: var(--paper);
+    }
+
+    .graph-toolbar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .graph-toolbar .readout,
+    .graph-toolbar .tools {
+      pointer-events: auto;
+    }
+
+    .readout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      max-width: min(390px, 48%);
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .readout strong {
+      color: var(--black);
+    }
+
+    .tools {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 5px;
+      flex: 0 0 auto;
+    }
+
+    .tools button {
+      width: 34px;
+      height: 34px;
+      min-height: 34px;
+      padding: 0;
+      font-weight: 760;
+    }
+
+    #export8kButton {
+      font-size: 16px;
+    }
+
+    #graph {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      background: var(--paper);
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    #graph.dragging {
+      cursor: grabbing;
+    }
+
+    .quadrant-fill {
+      fill: rgba(0, 0, 0, 0.028);
+      stroke: rgba(0, 0, 0, 0.12);
+      stroke-width: 1;
+    }
+
+    .space-frame {
+      fill: none;
+      stroke: rgba(0, 0, 0, 0.2);
+      stroke-width: 1.2;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .time-slab {
+      fill: rgba(0, 0, 0, 0.018);
+      stroke: rgba(0, 0, 0, 0.16);
+      stroke-width: 1;
+      stroke-dasharray: 7 7;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .ai-time-slab {
+      fill: var(--ai-red-soft);
+      stroke: var(--ai-red);
+      stroke-width: 2.2;
+      stroke-dasharray: 8 5;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .ai-plane-grid-line {
+      stroke: rgba(101, 0, 11, 0.38);
+      stroke-width: 1.15;
+      stroke-dasharray: 4 5;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .ai-plane-axis {
+      stroke: rgba(101, 0, 11, 0.72);
+      stroke-width: 1.65;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .axis-line {
+      stroke: var(--black);
+      stroke-width: 1.5;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .z-line {
+      stroke: var(--line-strong);
+      stroke-width: 2;
+      stroke-dasharray: 8 8;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .grid-line {
+      stroke: rgba(0, 0, 0, 0.12);
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .depth-line {
+      stroke: rgba(0, 0, 0, 0.2);
+      stroke-width: 1;
+      stroke-dasharray: 4 6;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .node-depth {
+      pointer-events: none;
+    }
+
+    .node-stem {
+      stroke: rgba(0, 0, 0, 0.14);
+      stroke-width: 0.9;
+      stroke-dasharray: 3 4;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .node-shadow {
+      fill: rgba(0, 0, 0, 0.055);
+      stroke: none;
+    }
+
+    .link {
+      stroke: var(--relation-color, rgba(0, 0, 0, 0.075));
+      stroke-width: 1.35;
+      fill: none;
+      opacity: 0.52;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .link.focus-link {
+      stroke-width: 2.65;
+      opacity: 0.98;
+    }
+
+    .link.ai-plane-link {
+      stroke-width: 1.75;
+      opacity: 0.72;
+    }
+
+    .link.dim-link {
+      opacity: 0.14;
+    }
+
+    .link.hidden,
+    .feature-image-card.hidden,
+    .node.hidden,
+    .node-depth.hidden,
+    .node-label.hidden {
+      display: none;
+    }
+
+    .feature-image-card {
+      cursor: pointer;
+      opacity: 0.72;
+    }
+
+    .feature-image-card.dim {
+      opacity: 0.34;
+    }
+
+    .feature-image-card.neighbor-image {
+      opacity: 0.88;
+    }
+
+    .feature-image-card.selected-image {
+      opacity: 1;
+    }
+
+    .feature-image-frame {
+      fill: none;
+      stroke: rgba(0, 0, 0, 0.48);
+      stroke-width: 0.8;
+      vector-effect: non-scaling-stroke;
+      pointer-events: none;
+    }
+
+    .feature-image-card.selected-image .feature-image-frame {
+      stroke: var(--black);
+      stroke-width: 1.8;
+    }
+
+    .feature-image-card[data-phase="ai"] {
+      opacity: 0.9;
+    }
+
+    .feature-image-card[data-phase="ai"] .feature-image-frame {
+      fill: none;
+      stroke: var(--ai-red);
+      stroke-width: 1.1;
+    }
+
+    .feature-image-card[data-phase="ai"].selected-image .feature-image-frame {
+      stroke: var(--black);
+      stroke-width: 2;
+    }
+
+    .feature-image-card image {
+      pointer-events: none;
+    }
+
+    .feature-image-leader {
+      fill: none;
+      stroke: rgba(0, 0, 0, 0.28);
+      stroke-width: 1;
+      stroke-dasharray: 3 4;
+      vector-effect: non-scaling-stroke;
+      pointer-events: none;
+    }
+
+    .feature-image-leader.ai-image-leader {
+      stroke: rgba(101, 0, 11, 0.78);
+      stroke-width: 1.35;
+      stroke-dasharray: none;
+    }
+
+    .feature-image-rank {
+      font-size: 7.5px;
+      font-weight: 760;
+      fill: var(--black);
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, 0.92);
+      stroke-width: 2px;
+      pointer-events: none;
+    }
+
+    .node circle {
+      stroke: var(--black);
+      stroke-width: 1.4;
+      vector-effect: non-scaling-stroke;
+      cursor: pointer;
+    }
+
+    .node[data-phase="pre"] circle {
+      fill: #d9d9d9;
+    }
+
+    .node[data-phase="early"] circle {
+      fill: #f2f2f2;
+    }
+
+    .node[data-phase="ciam"] circle {
+      fill: #ffffff;
+      stroke-width: 2.4;
+    }
+
+    .node[data-phase="post"] circle {
+      fill: #8f8f8f;
+    }
+
+    .node[data-phase="late"] circle {
+      fill: #4f4f4f;
+    }
+
+    .node[data-phase="ai"] circle {
+      fill: var(--ai-core);
+      stroke: var(--ai-red);
+      stroke-width: 3.1;
+    }
+
+    .node[data-phase="ai"] .node-mark {
+      display: none;
+    }
+
+    .node.selected circle {
+      fill: var(--black);
+      stroke: var(--black);
+    }
+
+    .node.selected[data-phase="ai"] circle {
+      fill: #f8f8f8;
+      stroke: var(--black);
+    }
+
+    .node.selected .node-mark {
+      stroke: var(--paper);
+    }
+
+    .node:hover circle {
+      stroke-width: 3;
+    }
+
+    .node-mark {
+      stroke: var(--black);
+      stroke-width: 1.3;
+      vector-effect: non-scaling-stroke;
+      pointer-events: none;
+    }
+
+    .node-label {
+      font-size: 9.5px;
+      font-weight: 620;
+      fill: var(--black);
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, 0.9);
+      stroke-width: 2.6px;
+      stroke-linejoin: round;
+      opacity: 0.54;
+    }
+
+    .node-label.ciam-label {
+      font-size: 9.8px;
+      font-weight: 680;
+      opacity: 0.68;
+    }
+
+    .node-label.ref-label {
+      font-size: 9px;
+      opacity: 0.34;
+    }
+
+    .node-label.ai-label {
+      font-size: 10px;
+      font-weight: 760;
+      fill: var(--ai-red);
+      opacity: 0.86;
+      stroke: rgba(255, 255, 255, 0.94);
+      stroke-width: 2.4px;
+    }
+
+    .node-label.selected-label {
+      font-size: 12px;
+      font-weight: 760;
+      stroke-width: 4px;
+      opacity: 1;
+    }
+
+    .node-label.neighbor-label {
+      opacity: 0.78;
+    }
+
+    .node-label.dim {
+      opacity: 0.3;
+    }
+
+    .node-label.ciam-label.dim {
+      opacity: 0.46;
+    }
+
+    .node-label.ai-label.dim {
+      opacity: 0.72;
+    }
+
+    .label-year {
+      font-size: 8.5px;
+      font-weight: 520;
+      fill: var(--muted);
+      stroke-width: 2.2px;
+    }
+
+    .axis-label {
+      font-size: 13px;
+      font-weight: 760;
+      fill: var(--black);
+    }
+
+    .small-label {
+      font-size: 11px;
+      fill: var(--muted);
+    }
+
+    .timeline {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 18px;
+      z-index: 4;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .timeline-track {
+      position: relative;
+      height: 42px;
+      border-bottom: 1px solid var(--black);
+    }
+
+    .tick {
+      position: absolute;
+      top: 0;
+      width: 1px;
+      height: 28px;
+      background: var(--black);
+    }
+
+    .tick span {
+      position: absolute;
+      top: 28px;
+      transform: translateX(-50%);
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .range-bar {
+      position: absolute;
+      top: 13px;
+      height: 9px;
+      border: 1px solid var(--black);
+      background: var(--chip);
+    }
+
+    .range-bar.ciam {
+      background: var(--black);
+    }
+
+    .timeline-progress-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: 0;
+      background: rgba(0, 0, 0, 0.055);
+      border-right: 1px solid rgba(0, 0, 0, 0.18);
+      pointer-events: none;
+      transition: width 120ms linear;
+    }
+
+    .timeline-progress-marker {
+      position: absolute;
+      top: -2px;
+      left: 0;
+      width: 2px;
+      height: 44px;
+      background: var(--black);
+      transform: translateX(-1px);
+      pointer-events: none;
+      transition: left 120ms linear;
+    }
+
+    .timeline-progress-label {
+      position: absolute;
+      top: -17px;
+      left: 0;
+      transform: translateX(-50%);
+      padding: 1px 5px;
+      border: 1px solid var(--black);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--black);
+      font-size: 9px;
+      font-weight: 720;
+      line-height: 1.2;
+      white-space: nowrap;
+      pointer-events: none;
+      transition: left 120ms linear;
+    }
+
+    .projection-dock {
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      align-content: stretch;
+      min-width: 0;
+      min-height: 0;
+      padding: 8px;
+      overflow: hidden;
+      background: rgba(250, 250, 250, 0.94);
+    }
+
+    .projection-card {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.93);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    .projection-head {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 7px;
+      align-items: baseline;
+      padding: 6px 7px 5px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .projection-head strong {
+      color: var(--black);
+      font-size: 12px;
+      line-height: 1.2;
+    }
+
+    .projection-head span {
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.25;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .projection-svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      background: rgba(255, 255, 255, 0.62);
+      cursor: default;
+      touch-action: auto;
+      user-select: none;
+    }
+
+    .projection-plot {
+      fill: rgba(0, 0, 0, 0.018);
+      stroke: rgba(0, 0, 0, 0.2);
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .projection-grid-line {
+      stroke: rgba(0, 0, 0, 0.13);
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .projection-zero-line {
+      stroke: rgba(0, 0, 0, 0.38);
+      stroke-width: 1.25;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .projection-band {
+      fill: rgba(0, 0, 0, 0.055);
+      stroke: rgba(0, 0, 0, 0.18);
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .projection-link {
+      stroke: var(--relation-color, rgba(0, 0, 0, 0.2));
+      stroke-width: 0.95;
+      fill: none;
+      opacity: 0.34;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .projection-link.focus-link {
+      stroke-width: 1.6;
+      opacity: 0.9;
+    }
+
+    .projection-node {
+      cursor: pointer;
+    }
+
+    .projection-node circle {
+      stroke: var(--black);
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .projection-node[data-phase="pre"] circle {
+      fill: #d9d9d9;
+    }
+
+    .projection-node[data-phase="early"] circle {
+      fill: #f2f2f2;
+    }
+
+    .projection-node[data-phase="ciam"] circle {
+      fill: #ffffff;
+      stroke-width: 1.8;
+    }
+
+    .projection-node[data-phase="post"] circle {
+      fill: #8f8f8f;
+    }
+
+    .projection-node[data-phase="late"] circle {
+      fill: #4f4f4f;
+    }
+
+    .projection-node[data-phase="ai"] circle {
+      fill: var(--ai-core);
+      stroke: var(--ai-red);
+      stroke-width: 2.6;
+    }
+
+    .projection-node.neighbor-node circle {
+      stroke-width: 1.7;
+    }
+
+    .projection-node.selected-node circle {
+      fill: var(--black);
+      stroke: var(--black);
+      stroke-width: 2.2;
+    }
+
+    .projection-label {
+      fill: var(--muted);
+      font-size: 9px;
+      pointer-events: none;
+    }
+
+    .projection-axis-label {
+      fill: var(--black);
+      font-size: 9px;
+      font-weight: 720;
+      pointer-events: none;
+    }
+
+    .detail-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .detail {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-height: 0;
+      overflow: hidden;
+      border-top: 1px solid var(--line);
+      background: rgba(250, 250, 250, 0.72);
+    }
+
+    .figure {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      overflow: hidden;
+      background: var(--panel);
+      min-height: 120px;
+    }
+
+    .figure img {
+      display: block;
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      filter: none;
+      background: var(--panel);
+    }
+
+    .figure figcaption {
+      padding: 8px 10px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      background: var(--paper);
+    }
+
+    .detail-title {
+      display: grid;
+      gap: 5px;
+    }
+
+    .detail-title time {
+      font-size: 12px;
+      font-weight: 760;
+      color: var(--muted);
+    }
+
+    .detail-title h2 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.18;
+      color: var(--black);
+    }
+
+    .detail-title p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 5px 8px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+      font-size: 11px;
+      color: var(--text);
+    }
+
+    .coord-card {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .coord-card div {
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel-soft);
+    }
+
+    .coord-card strong {
+      display: block;
+      font-size: 16px;
+      line-height: 1.1;
+      color: var(--black);
+    }
+
+    .coord-card span {
+      display: block;
+      margin-top: 5px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .relation-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .relation-list li {
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel-soft);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .relation-list li.semantic-relation {
+      border-left: 4px solid var(--relation-color, var(--line-strong));
+    }
+
+    .relation-group {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel-soft);
+      overflow: hidden;
+    }
+
+    .relation-group + .relation-group {
+      margin-top: 8px;
+    }
+
+    .relation-group summary {
+      display: grid;
+      grid-template-columns: 18px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 760;
+      color: var(--ink);
+      list-style: none;
+    }
+
+    .relation-group summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .relation-group .relation-list {
+      padding: 0 8px 8px;
+    }
+
+    .relation-group .relation-count {
+      min-width: 24px;
+      padding: 1px 6px;
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      text-align: center;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty {
+      padding: 16px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 7px;
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .detail-empty {
+      display: grid;
+      gap: 5px;
+    }
+
+    .detail-empty strong {
+      color: var(--black);
+      font-size: 14px;
+    }
+
+    @media (max-width: 1360px) {
+      .graph-shell {
+        grid-template-columns: minmax(0, 1fr) 300px;
+      }
+    }
+
+    @media (max-width: 1180px) {
+      .topbar {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+
+      .workspace {
+        grid-template-columns: 230px minmax(0, 1fr);
+        gap: 10px;
+        padding: 10px;
+      }
+
+      .relation-overview {
+        grid-template-columns: 1fr;
+      }
+
+      .relation-overview-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .graph-shell {
+        grid-template-columns: minmax(0, 1fr) 300px;
+      }
+
+      .projection-dock {
+        gap: 8px;
+        padding: 8px;
+      }
+
+      .detail-body {
+        display: flex;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .topbar {
+        grid-template-columns: 1fr;
+        max-height: 118px;
+      }
+
+      .meta-strip {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        justify-content: stretch;
+        gap: 6px;
+      }
+
+      .meta-item {
+        min-width: 0;
+        text-align: center;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 0.35fr) minmax(0, 0.65fr);
+        padding: 10px;
+      }
+
+      .controls {
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+
+      .controls .detail {
+        display: none;
+      }
+
+      .graph-shell {
+        grid-template-columns: minmax(0, 1fr) 190px;
+      }
+
+      .graph-main {
+        min-height: 0;
+      }
+
+      .relation-overview {
+        top: 72px;
+      }
+
+      .relation-mode-bar {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .relation-overview-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .projection-dock {
+        padding: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="title-wrap">
+        <h1>CIAM + AI 空间语义精选图谱</h1>
+        <p>以《Agentic Building》论文的理论为基础，从技术与艺术 Obsidian 全库候选节点中压缩出 CIAM 100 节点精修视图，并在最靠近当下的 XY 平面上叠加 28 个 AI 时代节点。AI 节点以深红外圈、亮灰内圈、常显名称和屏幕朝向配图显示，用于阅读从功能城市到模型、数据、提示和空间生成的后续转向。</p>
+      </div>
+      <div class="meta-strip" aria-label="图谱统计">
+        <div class="meta-item"><strong id="totalCount">0</strong><span>当前节点</span></div>
+        <div class="meta-item"><strong id="runtimeModeMeta">40+60+AI</strong><span>精选结构</span></div>
+        <div class="meta-item"><strong id="timeRangeMeta">1504-2026</strong><span>显示时间段</span></div>
+        <div class="meta-item"><strong>3D</strong><span>空间坐标</span></div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="panel controls" aria-label="图谱控制">
+        <div class="panel-header">
+          <h2>筛选与坐标</h2>
+          <p>节点位置由主导论证角色、CIAM 关联度和视觉去重共同决定；靠近轴线的对象表示跨域属性。</p>
+        </div>
+        <div class="control-body">
+          <section class="control-group">
+            <label class="control-label" for="searchInput">检索节点</label>
+            <input id="searchInput" class="search" type="search" placeholder="输入 CIAM、包豪斯、控制论、图像..." />
+          </section>
+
+          <section class="control-group">
+            <span class="control-label">时间层</span>
+            <div class="segmented" id="phaseButtons">
+              <button class="active" data-filter="all">全部</button>
+              <button data-filter="early">更早</button>
+              <button data-filter="pre">CIAM 前史</button>
+              <button data-filter="ciam">CIAM 核心</button>
+              <button data-filter="post">后续转向</button>
+              <button data-filter="late">更晚</button>
+              <button data-filter="ai">AI 时代</button>
+            </div>
+          </section>
+
+          <section class="control-group">
+            <span class="control-label">知识象限</span>
+            <div class="segmented" id="quadrantButtons">
+              <button class="active" data-quadrant="all">全部象限</button>
+              <button data-quadrant="art-env">艺术 x 环境</button>
+              <button data-quadrant="tech-env">技术 x 环境</button>
+              <button data-quadrant="tech-science">技术 x 科学</button>
+              <button data-quadrant="art-science">艺术 x 科学</button>
+            </div>
+          </section>
+
+          <section class="control-group">
+            <span class="control-label">视觉图例</span>
+            <ul class="legend">
+              <li><span class="dot-key early"></span><span>浅灰点：更早背景</span></li>
+              <li><span class="dot-key pre"></span><span>灰点：前史条件</span></li>
+              <li><span class="dot-key ciam"></span><span>白点黑边：CIAM 核心</span></li>
+              <li><span class="dot-key post"></span><span>深灰点：后续转向</span></li>
+              <li><span class="dot-key late"></span><span>黑灰点：更晚延展</span></li>
+              <li><span class="dot-key ai"></span><span>深红外圈：AI 时代</span></li>
+            </ul>
+          </section>
+
+          <section class="control-group">
+            <span class="control-label">关系图例</span>
+            <ul class="legend" id="relationLegend"></ul>
+          </section>
+
+          <section class="control-group">
+            <span class="control-label">关系筛选</span>
+            <div class="relation-toggles" id="relationButtons"></div>
+          </section>
+
+          <section class="control-group">
+            <span class="control-label">坐标定义</span>
+            <div class="axis-note">
+              <div>X+ 艺术 / X- 技术</div>
+              <div>Y+ 环境/建筑 / Y- 科学</div>
+              <div>Z+ 越靠近当下</div>
+              <div>拖拽图谱空白区域可 360° 旋转</div>
+              <div>滚轮或 +/- 可缩放图谱视野</div>
+              <div>▶ 可播放顺时针缓慢旋转</div>
+              <div>Z▶ 可按 Z 轴时间线逐步显现节点</div>
+            </div>
+          </section>
+
+          <section class="control-group">
+            <span class="control-label">Agentic Building 理论底座</span>
+            <div class="axis-note">
+              <div>网格：节点被定位为可寻址的空间单元</div>
+              <div>标签：为空间单元写入状态与需求语义</div>
+              <div>宏命令：把关系转化为可展开的空间动作</div>
+              <div>规则校验：检查连通、邻接、冲突和解释记录</div>
+            </div>
+          </section>
+
+          <section class="control-group">
+            <span class="control-label">当前列表</span>
+            <div class="node-list" id="nodeList"></div>
+          </section>
+        </div>
+
+        <section class="detail" aria-label="节点详情">
+          <div class="panel-header">
+            <h2>节点详情</h2>
+            <p>原图作为证据图像保留自身色彩；界面元素保持黑白灰。</p>
+          </div>
+          <div class="detail-body" id="detailBody"></div>
+        </section>
+      </aside>
+
+      <section class="panel graph-shell" aria-label="CIAM 与 AI 空间语义精选图谱">
+        <div class="graph-main">
+          <div class="graph-toolbar">
+            <div class="readout">
+              <span>选中：</span><strong id="selectedReadout">未选择</strong>
+              <span id="filterReadout">全部时间层 / 全部象限</span>
+              <span id="viewReadout">旋转 288° / 俯仰 -54°</span>
+            </div>
+            <div class="tools">
+              <button id="playButton" title="播放顺时针自动旋转" aria-label="播放顺时针自动旋转" aria-pressed="false">▶</button>
+              <button id="timePlayButton" title="按 Z 轴时间线播放节点出现" aria-label="按 Z 轴时间线播放节点出现" aria-pressed="false">Z▶</button>
+              <button id="rotateLeftButton" title="向左旋转" aria-label="向左旋转">↶</button>
+              <button id="rotateRightButton" title="向右旋转" aria-label="向右旋转">↷</button>
+              <button id="isoViewButton" title="切换正等轴测视角" aria-label="切换正等轴测视角">ISO</button>
+              <button id="zoomOutButton" title="缩小图谱" aria-label="缩小图谱">-</button>
+              <button id="zoomInButton" title="放大图谱" aria-label="放大图谱">+</button>
+              <button id="fitButton" title="重置旋转与缩放视图" aria-label="重置旋转与缩放视图">↺</button>
+              <button id="labelsButton" title="显示或隐藏普通参照标签" aria-label="显示或隐藏普通参照标签">T</button>
+              <button id="export8kButton" title="导出 8K PNG 图片" aria-label="导出 8K PNG 图片">⇩</button>
+            </div>
+          </div>
+          <div class="relation-overview" aria-label="六类主关系总览">
+            <div class="relation-mode-bar" id="relationModeButtons"></div>
+            <div class="relation-overview-list" id="relationOverviewList"></div>
+          </div>
+          <svg id="graph" viewBox="-180 -480 1500 1800" role="img" aria-labelledby="graphTitle graphDesc">
+            <title id="graphTitle">CIAM 与 AI 空间语义精选图谱 3D 坐标图</title>
+            <desc id="graphDesc">X 轴从技术到艺术，Y 轴从科学到环境建筑，Z 轴沿加长的横向时间方向表示越正越靠近当下，并对 1928-1959 的 CIAM 核心期做加长显示；视觉层将 Y/Z 轴对调，基础坐标系、时间平面、节点和关系均使用无透视压缩的正交投影；CIAM 核心节点名称常显，AI 时代节点在最靠近现代的 XY 平面上以深红外圈、亮灰内圈、常显名称和屏幕朝向配图显示；图片尺寸由节点类型与图像级别决定，不随节点与 camera 的距离变化，播放后空间坐标系顺时针缓慢旋转；6 种主关系以不同颜色的有向箭头线表示。</desc>
+            <defs>
+              <marker id="arrowBlack" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#000000"></path>
+              </marker>
+              <marker id="arrowGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#737373"></path>
+              </marker>
+            </defs>
+            <g id="gridLayer"></g>
+            <g id="linkLayer"></g>
+            <g id="nodeLayer"></g>
+            <g id="imageLayer"></g>
+            <g id="labelLayer"></g>
+          </svg>
+          <div class="timeline" aria-label="时间轴">
+            <div class="timeline-track" id="timelineTrack"></div>
+          </div>
+        </div>
+        <div class="projection-dock" aria-label="二维投影视图">
+          <section class="projection-card" aria-label="XY 平面投影">
+            <div class="projection-head"><strong>XY</strong><span>艺术/技术 × 环境建筑/科学</span></div>
+            <svg id="projectionXY" class="projection-svg" viewBox="0 0 300 180" role="img" aria-label="XY 平面节点投影"></svg>
+          </section>
+          <section class="projection-card" aria-label="YZ 平面投影">
+            <div class="projection-head"><strong>YZ</strong><span>时间 × 环境建筑/科学</span></div>
+            <svg id="projectionYZ" class="projection-svg" viewBox="0 0 300 180" role="img" aria-label="YZ 平面节点投影"></svg>
+          </section>
+          <section class="projection-card" aria-label="XZ 平面投影">
+            <div class="projection-head"><strong>XZ</strong><span>时间 × 艺术/技术</span></div>
+            <svg id="projectionXZ" class="projection-svg" viewBox="0 0 300 180" role="img" aria-label="XZ 平面节点投影"></svg>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="vendor/html2canvas.min.js"></script>
+  <script src="space-graph-nodes.generated.js"></script>
+  <script>
+    const graphData = {
+      minYear: 1920,
+      maxYear: 1972,
+      nodes: [
+        {
+          id: "bauhaus-dessau",
+          title: "包豪斯校舍与科学设计教育",
+          year: 1926,
+          phase: "pre",
+          quadrant: "art-env",
+          x: 0.18,
+          y: 0.78,
+          summary: "作为 CIAM 前史中的教育与设计制度节点，包豪斯把工业材料、视觉构成和建筑空间训练组织在同一套现代设计方法中。",
+          image: "./assets/node-images/053-bauhaus-dessau-building.jpg",
+          relations: ["连接现代设计教育与建筑空间", "为 CIAM 的现代主义共同语言提供前史条件"]
+        },
+        {
+          id: "glass-architecture",
+          title: "玻璃建筑与透明性",
+          year: 1921,
+          phase: "pre",
+          quadrant: "tech-env",
+          x: -0.32,
+          y: 0.66,
+          summary: "透明材料和钢骨结构把建筑理解为技术、光线与空间秩序的综合体，是 CIAM 功能主义空间观的前置条件。",
+          image: "./assets/node-images/058-glass-architecture-transparency.jpg",
+          relations: ["材料技术进入建筑空间表达", "强化现代建筑的开放平面和透明外壳想象"]
+        },
+        {
+          id: "radio-tower-city",
+          title: "无线电塔与电磁城市景观",
+          year: 1924,
+          phase: "pre",
+          quadrant: "tech-env",
+          x: -0.72,
+          y: 0.42,
+          summary: "广播塔把不可见的通信技术变成城市可见的空间节点，扩展了现代城市基础设施的感知边界。",
+          image: "./assets/node-images/055-radio-tower-electromagnetic-city.jpg",
+          relations: ["城市基础设施从交通扩展到媒介网络", "为后续媒介环境和系统空间提供线索"]
+        },
+        {
+          id: "zeiss-planetarium",
+          title: "蔡司天文馆与宇宙教育空间",
+          year: 1923,
+          phase: "pre",
+          quadrant: "tech-science",
+          x: -0.55,
+          y: -0.72,
+          summary: "投影技术和天文学教育把科学图像转化为空间体验，提示科学仪器可以直接组织公众环境。",
+          image: "./assets/node-images/059-zeiss-planetarium.jpg",
+          relations: ["科学仪器空间化", "连接实验知识、投影技术和公共教育"]
+        },
+        {
+          id: "modern-lab",
+          title: "现代物理实验室与仪器空间",
+          year: 1925,
+          phase: "pre",
+          quadrant: "tech-science",
+          x: -0.78,
+          y: -0.82,
+          summary: "实验室把测量、仪器、标准化流程和空间管理合并，构成 CIAM 时代技术理性的重要知识背景。",
+          image: "./assets/node-images/057-modern-physics-laboratory.jpg",
+          relations: ["技术理性的制度空间", "为功能分区与标准化方法提供隐含模型"]
+        },
+        {
+          id: "constructivist-apparatus",
+          title: "构成主义空间装置",
+          year: 1920,
+          phase: "pre",
+          quadrant: "art-env",
+          x: 0.62,
+          y: 0.38,
+          summary: "构成主义将艺术从平面对象推进为空间装置和社会组织想象，影响现代主义对结构、运动和公共空间的理解。",
+          image: "./assets/node-images/056-constructivist-spatial-apparatus.jpg",
+          relations: ["艺术对象转为空间装置", "与现代建筑的构造表达相互靠近"]
+        },
+        {
+          id: "ciam-1928",
+          title: "拉萨拉宣言与 CIAM 成立",
+          year: 1928,
+          phase: "ciam",
+          quadrant: "tech-env",
+          x: -0.28,
+          y: 0.88,
+          summary: "CIAM 在 1928 年形成国际网络，将现代建筑从个体作品讨论推进到住房、城市与社会组织的共同议题。",
+          image: "./assets/node-images/060-ciam-la-sarraz-1928.jpg",
+          relations: ["CIAM 核心时间轴起点", "将建筑问题组织为国际化、制度化的现代议题"]
+        },
+        {
+          id: "barcelona-pavilion",
+          title: "巴塞罗那馆",
+          year: 1929,
+          phase: "ciam",
+          quadrant: "art-env",
+          x: 0.52,
+          y: 0.82,
+          summary: "巴塞罗那馆突出开放平面、材料表面和展览性空间，是 CIAM 时代艺术化建筑空间的重要参照。",
+          image: "./assets/node-images/065-barcelona-pavilion-ciam-work.jpg",
+          relations: ["建筑作为展览空间", "与功能主义之外的空间感知和材料表达相连"]
+        },
+        {
+          id: "ciam-1929",
+          title: "法兰克福第二届 CIAM 与最小住宅",
+          year: 1929,
+          phase: "ciam",
+          quadrant: "tech-env",
+          x: -0.64,
+          y: 0.72,
+          summary: "第二届 CIAM 将住宅问题转化为标准、尺度、卫生、经济和社会政策的组合问题。",
+          image: "./assets/node-images/090-ernst-may-haus-roemerstadt.jpg",
+          relations: ["最小住宅", "标准化居住单元", "城市住房政策"]
+        },
+        {
+          id: "dammerstock",
+          title: "Dammerstock 住宅区",
+          year: 1929,
+          phase: "ciam",
+          quadrant: "tech-env",
+          x: -0.58,
+          y: 0.64,
+          summary: "集合住宅的排列、采光与交通组织展示了标准化住宅如何进入街区尺度。",
+          image: "./assets/node-images/070-dammerstock-housing-estate-ciam-work.jpg",
+          relations: ["最小住宅议题的空间实践", "从房间尺度推进到街区组织"]
+        },
+        {
+          id: "ciam-1930",
+          title: "布鲁塞尔第三届 CIAM 与合理土地开发",
+          year: 1930,
+          phase: "ciam",
+          quadrant: "tech-env",
+          x: -0.70,
+          y: 0.58,
+          summary: "CIAM 将土地、道路、密度和建筑类型纳入可计算的城市开发逻辑。",
+          image: "./assets/node-images/064-cite-moderne-brussels.jpg",
+          relations: ["合理土地开发", "城市规划从形态转向指标和组织"]
+        },
+        {
+          id: "villa-savoye",
+          title: "萨伏伊别墅",
+          year: 1931,
+          phase: "ciam",
+          quadrant: "art-env",
+          x: 0.34,
+          y: 0.92,
+          summary: "萨伏伊别墅把现代建筑五点、坡道和屋顶花园组织为空间漫游，也成为 CIAM 现代主义语言的建筑图像。",
+          image: "./assets/node-images/087-villa-savoye-ciam-work.jpg",
+          relations: ["现代建筑语言的图像化", "连接艺术化空间体验与技术化结构原则"]
+        },
+        {
+          id: "paimio",
+          title: "帕米欧疗养院",
+          year: 1933,
+          phase: "ciam",
+          quadrant: "tech-science",
+          x: -0.38,
+          y: -0.18,
+          summary: "疗养院以日照、空气、卫生、身体恢复为组织原则，把现代建筑和医学环境联系起来。",
+          image: "./assets/node-images/079-paimio-sanatorium-ciam-work.jpg",
+          relations: ["建筑环境与医学卫生", "身体尺度进入功能主义空间"]
+        },
+        {
+          id: "ciam-1933",
+          title: "第四届 CIAM 雅典会议与功能城市",
+          year: 1933,
+          phase: "ciam",
+          quadrant: "tech-env",
+          x: -0.46,
+          y: 0.82,
+          summary: "第四届 CIAM 将城市解析为居住、工作、休闲、交通等功能，构成后续《雅典宪章》的核心框架。",
+          image: "./assets/node-images/091-ciam4-functional-city-detroit-map.jpg",
+          relations: ["功能城市", "城市比较图表", "分区方法"]
+        },
+        {
+          id: "ville-radieuse",
+          title: "光明城市",
+          year: 1935,
+          phase: "ciam",
+          quadrant: "tech-env",
+          x: -0.34,
+          y: 0.68,
+          summary: "光明城市把高层、绿地、交通和功能分区组织为可复制的现代城市模型。",
+          image: "./assets/node-images/088-ville-radieuse-ciam-work.jpg",
+          relations: ["功能城市模型", "城市作为技术系统"]
+        },
+        {
+          id: "pavillon-1937",
+          title: "新时期馆",
+          year: 1937,
+          phase: "ciam",
+          quadrant: "art-env",
+          x: 0.48,
+          y: 0.56,
+          summary: "展馆把宣传、城市模型、现代材料和图像叙事合成，显示 CIAM 议题如何进入公众展示空间。",
+          image: "./assets/node-images/080-pavillon-des-temps-nouveaux-ciam-work.jpg",
+          relations: ["展览媒介", "城市理论的公共展示"]
+        },
+        {
+          id: "mars-plan",
+          title: "伦敦 MARS 计划",
+          year: 1942,
+          phase: "ciam",
+          quadrant: "tech-env",
+          x: -0.76,
+          y: 0.48,
+          summary: "MARS 计划把交通、分区和战时城市重组纳入一套图解式规划方案。",
+          image: "./assets/node-images/077-mars-plan-for-london-ciam-work.png",
+          relations: ["战时城市规划", "交通与分区系统"]
+        },
+        {
+          id: "athens-charter",
+          title: "《雅典宪章》与城市功能分区",
+          year: 1943,
+          phase: "ciam",
+          quadrant: "tech-env",
+          x: -0.52,
+          y: 0.76,
+          summary: "《雅典宪章》将功能城市方法文本化，强化以标准、分区和交通组织解释现代城市的方式。",
+          image: "./assets/node-images/063-athens-charter-1943.jpg",
+          relations: ["功能分区文本化", "成为战后规划争论的核心对象"]
+        },
+        {
+          id: "ciam-1947",
+          title: "布里奇沃特第六届 CIAM 与战后重启",
+          year: 1947,
+          phase: "ciam",
+          quadrant: "tech-env",
+          x: -0.46,
+          y: 0.62,
+          summary: "战后 CIAM 重新组织议程，面对重建、住房和城市治理问题，功能主义方法进入新的制度语境。",
+          image: "./assets/node-images/061-ciam-grid-detroit-analytic-map.jpg",
+          relations: ["战后重建", "网格化比较方法"]
+        },
+        {
+          id: "unite-marseille",
+          title: "马赛公寓",
+          year: 1952,
+          phase: "ciam",
+          quadrant: "tech-env",
+          x: -0.18,
+          y: 0.74,
+          summary: "马赛公寓将居住单元、公共服务、结构系统和垂直城市想象结合，是战后 CIAM 居住模型的重要节点。",
+          image: "./assets/node-images/086-unite-d-habitation-marseille-ciam-work.jpg",
+          relations: ["栖居单元", "垂直社区", "战后住房原型"]
+        },
+        {
+          id: "lijnbaan",
+          title: "鹿特丹 Lijnbaan 商业街",
+          year: 1953,
+          phase: "ciam",
+          quadrant: "tech-env",
+          x: -0.12,
+          y: 0.52,
+          summary: "步行商业街把战后城市中心、消费、交通分离和公共空间重组为新的城市界面。",
+          image: "./assets/node-images/076-lijnbaan-rotterdam-ciam-work.jpg",
+          relations: ["城市之心", "步行系统", "战后中心区更新"]
+        },
+        {
+          id: "chandigarh",
+          title: "昌迪加尔总体规划",
+          year: 1951,
+          phase: "ciam",
+          quadrant: "tech-env",
+          x: -0.36,
+          y: 0.86,
+          summary: "昌迪加尔把现代规划、行政空间和国家建设联系起来，使 CIAM 式功能城市进入新独立国家的城市想象。",
+          image: "./assets/node-images/068-chandigarh-master-plan-ciam-work.jpg",
+          relations: ["现代国家规划", "行政空间与功能分区"]
+        },
+        {
+          id: "golden-lane",
+          title: "Golden Lane 计划",
+          year: 1952,
+          phase: "ciam",
+          quadrant: "art-env",
+          x: 0.18,
+          y: 0.58,
+          summary: "Golden Lane 把街道、邻里和日常生活重新引入居住讨论，成为 Team 10 质疑 CIAM 抽象分区的前奏。",
+          image: "./assets/node-images/072-golden-lane-project-ciam-work.jpg",
+          relations: ["邻里与街道", "从功能分区转向生活关联"]
+        },
+        {
+          id: "ronchamp",
+          title: "朗香教堂",
+          year: 1955,
+          phase: "ciam",
+          quadrant: "art-env",
+          x: 0.72,
+          y: 0.72,
+          summary: "朗香教堂显示战后现代建筑从标准化理性转向塑性、象征、地形和精神空间的另一条路径。",
+          image: "./assets/node-images/082-ronchamp-chapel-ciam-work.jpg",
+          relations: ["后功能主义的塑性空间", "艺术性与场地性增强"]
+        },
+        {
+          id: "ciam-1956",
+          title: "杜布罗夫尼克第十届 CIAM 与 Team 10 挑战",
+          year: 1956,
+          phase: "ciam",
+          quadrant: "art-env",
+          x: 0.22,
+          y: 0.66,
+          summary: "第十届 CIAM 暴露代际分歧，Team 10 强调人的关联、场所和日常结构，挑战功能城市的抽象分类。",
+          image: "./assets/node-images/062-team10-otterlo-1959.jpg",
+          relations: ["Team 10", "场所、关联、日常生活", "CIAM 体制转折"]
+        },
+        {
+          id: "seagram",
+          title: "西格拉姆大厦",
+          year: 1958,
+          phase: "ciam",
+          quadrant: "tech-env",
+          x: -0.18,
+          y: 0.46,
+          summary: "西格拉姆大厦把现代结构、幕墙、企业城市形象和广场界面结合，展示国际式风格在战后都市中的制度化。",
+          image: "./assets/node-images/083-seagram-building-ciam-work.jpg",
+          relations: ["国际式风格企业化", "技术外壳与城市广场"]
+        },
+        {
+          id: "otterlo-1959",
+          title: "奥特洛会议与 CIAM 解体",
+          year: 1959,
+          phase: "post",
+          quadrant: "art-env",
+          x: 0.12,
+          y: 0.64,
+          summary: "1959 年奥特洛会议标志 CIAM 组织终结，现代建筑讨论转向更重视场所、人的关系和复杂城市结构的框架。",
+          image: "./assets/node-images/062-team10-otterlo-1959.jpg",
+          relations: ["CIAM 终点", "后 CIAM 的批判起点"]
+        },
+        {
+          id: "brasilia",
+          title: "巴西利亚总体规划",
+          year: 1957,
+          phase: "post",
+          quadrant: "tech-env",
+          x: -0.28,
+          y: 0.78,
+          summary: "巴西利亚延续功能城市的宏观规划方法，同时也暴露尺度、日常性和权力空间的问题。",
+          image: "./assets/node-images/066-brasilia-pilot-plan-ciam-work.jpg",
+          relations: ["功能城市的国家尺度实践", "后续批判的重要对象"]
+        },
+        {
+          id: "bell-labs",
+          title: "贝尔实验室信息论空间",
+          year: 1948,
+          phase: "post",
+          quadrant: "tech-science",
+          x: -0.72,
+          y: -0.68,
+          summary: "信息论和通信研究提示战后空间逐渐被系统、信号、反馈和计算网络重新定义。",
+          image: "./assets/node-images/096-bell-labs-information-space.jpg",
+          relations: ["信息论", "系统空间", "控制论环境的前提"]
+        },
+        {
+          id: "early-computer-room",
+          title: "早期计算机机房",
+          year: 1955,
+          phase: "post",
+          quadrant: "tech-science",
+          x: -0.88,
+          y: -0.56,
+          summary: "机房把计算设备、冷却、电力和操作流程组织为空间基础设施，预示后 CIAM 时代系统环境的扩展。",
+          image: "./assets/node-images/094-early-computer-room.jpg",
+          relations: ["计算基础设施", "从城市机器转向信息系统"]
+        },
+        {
+          id: "archigram",
+          title: "Archigram 插入城市与控制论建筑",
+          year: 1964,
+          phase: "post",
+          quadrant: "art-env",
+          x: 0.68,
+          y: 0.42,
+          summary: "Archigram 将建筑想象为可插接、流动、媒介化的环境系统，是对 CIAM 固定分区和永久建筑观的激进回应。",
+          image: "./assets/node-images/092-archigram-plugin-city.jpg",
+          relations: ["可插接城市", "媒介化建筑想象", "对功能主义城市的反向推进"]
+        },
+        {
+          id: "expo-system",
+          title: "Expo 系统展示空间",
+          year: 1967,
+          phase: "post",
+          quadrant: "art-env",
+          x: 0.42,
+          y: 0.54,
+          summary: "战后世博展示把国家、技术、媒介和公众体验压缩为系统化空间，延续并改写了现代主义展示逻辑。",
+          image: "./assets/node-images/093-expo-system-display.jpg",
+          relations: ["展示系统", "技术景观与公众体验"]
+        },
+        {
+          id: "apollo-control",
+          title: "阿波罗任务控制中心",
+          year: 1969,
+          phase: "post",
+          quadrant: "tech-science",
+          x: -0.82,
+          y: -0.38,
+          summary: "任务控制中心把屏幕、通信、团队分工和实时反馈组织为空间，标志战后系统控制环境的成熟。",
+          image: "./assets/node-images/097-apollo-mission-control.jpg",
+          relations: ["控制论空间", "屏幕化协作", "系统管理"]
+        },
+        {
+          id: "closed-ecology",
+          title: "生态系统实验与封闭环境前史",
+          year: 1972,
+          phase: "post",
+          quadrant: "tech-science",
+          x: -0.36,
+          y: -0.44,
+          summary: "生态实验把环境视为可模拟、可调控、可反馈的系统，形成后 CIAM 时代从功能城市到环境系统的关键转向。",
+          image: "./assets/node-images/095-closed-ecology-experiment.jpg",
+          relations: ["环境系统", "生态反馈", "从城市功能转向系统环境"]
+        }
+      ],
+      links: [
+        ["modern-lab", "ciam-1929"],
+        ["zeiss-planetarium", "pavillon-1937"],
+        ["glass-architecture", "barcelona-pavilion"],
+        ["bauhaus-dessau", "ciam-1928"],
+        ["constructivist-apparatus", "villa-savoye"],
+        ["radio-tower-city", "mars-plan"],
+        ["ciam-1928", "ciam-1929"],
+        ["ciam-1929", "ciam-1930"],
+        ["ciam-1930", "ciam-1933"],
+        ["ciam-1933", "athens-charter"],
+        ["athens-charter", "ciam-1947"],
+        ["ciam-1947", "unite-marseille"],
+        ["unite-marseille", "ciam-1956"],
+        ["ciam-1956", "otterlo-1959"],
+        ["ciam-1933", "ville-radieuse"],
+        ["ciam-1929", "dammerstock"],
+        ["ciam-1933", "mars-plan"],
+        ["athens-charter", "chandigarh"],
+        ["chandigarh", "brasilia"],
+        ["golden-lane", "ciam-1956"],
+        ["ronchamp", "otterlo-1959"],
+        ["seagram", "brasilia"],
+        ["bell-labs", "early-computer-room"],
+        ["early-computer-room", "apollo-control"],
+        ["bell-labs", "archigram"],
+        ["otterlo-1959", "archigram"],
+        ["archigram", "expo-system"],
+        ["apollo-control", "closed-ecology"]
+      ]
+    };
+
+    const generatedPhaseMap = {
+      "更早": "early",
+      "CIAM 前史": "pre",
+      "CIAM 核心": "ciam",
+      "CIAM 后续": "post",
+      "后续转向": "post",
+      "更晚": "late",
+      "AI 时代": "ai"
+    };
+
+    function phaseKeyFor(label) {
+      return generatedPhaseMap[label] || label || "pre";
+    }
+
+    function normalizeGeneratedNode(raw) {
+      const phase = phaseKeyFor(raw.phase);
+      const coordinateReason = raw.coordinateReason || "";
+      const sourcePath = raw.sourcePath || "";
+      const relations = [
+        raw.lane ? `主线：${raw.lane}` : "",
+        sourcePath ? `来源：${sourcePath}` : "",
+        coordinateReason ? `定位依据：${coordinateReason}` : ""
+      ].filter(Boolean);
+      return {
+        id: raw.id,
+        title: raw.title,
+        lane: raw.lane,
+        year: raw.year,
+        startYear: raw.startYear,
+        endYear: raw.endYear,
+        z: raw.z,
+        phase,
+        phaseLabel: raw.phase,
+        quadrant: raw.quadrant,
+        x: raw.x,
+        y: raw.y,
+        summary: raw.summary,
+        image: raw.image,
+        imageMode: raw.imageMode,
+        featureImage: Boolean(raw.featureImage),
+        featureImageRank: Number(raw.featureImageRank) || null,
+        featureImageScore: Number(raw.featureImageScore) || null,
+        featureImageReason: raw.featureImageReason || "",
+        layoutZ: raw.layoutZ,
+        timeZ: raw.z,
+        constellationOffset: raw.constellationOffset,
+        overlapOffset: raw.overlapOffset,
+        sourcePath,
+        coordinateReason,
+        selectionReason: raw.selectionReason,
+        agentic: raw.agentic,
+        relations
+      };
+    }
+
+    function buildGeneratedLinks(nodes) {
+      const links = [];
+      const buckets = new Map();
+      nodes.forEach((node) => {
+        const key = `${node.lane || "未分线"}:${node.phase}`;
+        if (!buckets.has(key)) buckets.set(key, []);
+        buckets.get(key).push(node);
+      });
+      buckets.forEach((items) => {
+        items
+          .slice()
+          .sort((a, b) => a.year - b.year || a.title.localeCompare(b.title, "zh-CN"))
+          .forEach((node, index, sorted) => {
+            if (index > 0) {
+              links.push({
+                id: `fallback-${sorted[index - 1].id}-${node.id}`,
+                from: sorted[index - 1].id,
+                to: node.id,
+                type: "chronology",
+                label: "前史/后继",
+                directionReason: "fallback 按同主线同阶段时间顺序连接",
+                evidence: "HTML fallback"
+              });
+            }
+          });
+      });
+      return links;
+    }
+
+    function applyGeneratedGraphData() {
+      const generated = window.SPACE_GRAPH_NODES_GENERATED;
+      if (!generated || !Array.isArray(generated.nodes) || !generated.nodes.length) return;
+      const nodes = generated.nodes.map(normalizeGeneratedNode);
+      graphData.nodes = nodes;
+      graphData.links = Array.isArray(generated.links) && generated.links.length
+        ? generated.links
+        : buildGeneratedLinks(nodes);
+      graphData.relationTypes = Array.isArray(generated.relationTypes) ? generated.relationTypes : [];
+      graphData.minYear = Math.floor(generated.summary?.timeRange?.[0] || 1500);
+      graphData.maxYear = Math.ceil(generated.summary?.timeRange?.[1] || 2026);
+      graphData.summary = generated.summary;
+      graphData.schema = generated.schema;
+      graphData.generatedAt = generated.generatedAt;
+      graphData.coordinatePolicy = generated.coordinatePolicy;
+    }
+
+    applyGeneratedGraphData();
+
+    const AI_ERA_PLANE_Z = 1;
+    const AI_ERA_PLANE_REASON = "Z：统一 AI 时代现代端 XY 终点平面";
+
+    function normalizeAiCoordinateReason(reason = "") {
+      const cleaned = String(reason)
+        .replace(/；?Z：[^。；]+[。；]?/g, "；")
+        .replace(/；{2,}/g, "；")
+        .replace(/^；|；$/g, "")
+        .replace(/。$/g, "");
+      return `${cleaned}${cleaned ? "；" : ""}${AI_ERA_PLANE_REASON}。`;
+    }
+
+    function lockAiEraPlaneNode(node) {
+      if (node?.phase !== "ai") return node;
+      node.z = AI_ERA_PLANE_Z;
+      node.timeZ = AI_ERA_PLANE_Z;
+      node.layoutZ = AI_ERA_PLANE_Z;
+      return node;
+    }
+
+    const aiEraNodeSpecs = [
+      {
+        id: "ai-imagenet",
+        title: "ImageNet 数据集与机器视觉分类",
+        year: 2009,
+        lane: "技术",
+        quadrant: "tech-science",
+        x: -0.84,
+        y: -0.78,
+        docZ: 0.90,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/001-ai-01-imagenet.jpg",
+        summary: "ImageNet 将大量自然图像转化为可训练、可评测的分类数据集，是后续深度学习视觉系统和训练集批判的底层入口。",
+        coordinateReason: "X-：数据集、标注和机器视觉基准；Y-：分类本体与科学实验制度；Z：AI 时代现代端平面。"
+      },
+      {
+        id: "ai-alexnet",
+        title: "AlexNet / ImageNet 深度学习突破",
+        year: 2012,
+        lane: "技术",
+        quadrant: "tech-science",
+        x: -0.88,
+        y: -0.72,
+        docZ: 0.92,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/002-ai-02-alexnet-imagenet.jpg",
+        summary: "AlexNet 以 GPU 加速卷积网络在 ImageNet 竞赛中取得突破，使深度学习从研究路线转为可复制的工程范式。",
+        coordinateReason: "X-：模型架构和计算训练；Y-：机器学习实验评测体系；Z：AI 时代现代端平面。"
+      },
+      {
+        id: "ai-gan",
+        title: "GAN 生成对抗网络",
+        year: 2014,
+        lane: "技术",
+        quadrant: "tech-science",
+        x: -0.70,
+        y: -0.62,
+        docZ: 0.94,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/003-ai-03-gan.jpg",
+        summary: "GAN 用生成器与判别器的对抗训练定义图像生成机制，成为 AI 艺术、合成图像和深伪图像的重要源头。",
+        coordinateReason: "X-：生成模型机制；Y-：算法实验与统计学习；靠近轴线表示其快速进入艺术生产。"
+      },
+      {
+        id: "ai-alphago",
+        title: "AlphaGo 与强化学习公共化",
+        year: 2016,
+        lane: "科学",
+        quadrant: "tech-science",
+        x: -0.60,
+        y: -0.84,
+        docZ: 0.95,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/004-ai-04-alphago.jpg",
+        summary: "AlphaGo 将神经网络、搜索和强化学习推向公众视野，使 AI 从图像识别扩展到策略学习和复杂决策。",
+        coordinateReason: "X-：算法与工程系统；Y-：强化学习、博弈和复杂系统科学；Z：AI 公共化前段。"
+      },
+      {
+        id: "ai-transformer",
+        title: "Transformer / Attention Is All You Need",
+        year: 2017,
+        lane: "技术",
+        quadrant: "tech-science",
+        x: -0.90,
+        y: -0.66,
+        docZ: 0.96,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/005-ai-05-transformer.jpg",
+        summary: "Transformer 以自注意力机制成为大语言模型、图文模型和多模态基础模型的共同架构。",
+        coordinateReason: "X-：基础模型架构；Y-：机器学习理论和实验体系；Z：现代 AI 技术主干。"
+      },
+      {
+        id: "ai-clip",
+        title: "CLIP 图文对齐模型",
+        year: 2021,
+        lane: "技术",
+        quadrant: "tech-science",
+        x: -0.62,
+        y: -0.54,
+        docZ: 0.985,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/006-ai-06-clip.jpg",
+        summary: "CLIP 以自然语言监督建立图像与文本之间的语义对应，成为文本到图像和视觉检索的重要桥梁。",
+        coordinateReason: "X-：图文对齐技术；Y-：开放词汇视觉实验；靠近中心表示其连接语言、图像和艺术。"
+      },
+      {
+        id: "ai-latent-diffusion",
+        title: "Latent Diffusion / Stable Diffusion 图像生成",
+        year: 2022,
+        lane: "技术",
+        quadrant: "tech-science",
+        x: -0.74,
+        y: -0.48,
+        docZ: 0.995,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/007-ai-07-latent-diffusion.jpg",
+        summary: "潜空间扩散模型降低高质量图像生成成本，使文本条件生成从实验系统扩展到开源生态和创作者工作流。",
+        coordinateReason: "X-：扩散模型和潜空间计算；Y-：模型训练与生成实验；靠近艺术轴表示其媒介生产效应。"
+      },
+      {
+        id: "ai-alphafold",
+        title: "AlphaFold / AlphaFold 数据库",
+        year: 2021,
+        lane: "科学",
+        quadrant: "tech-science",
+        x: -0.48,
+        y: -0.92,
+        docZ: 0.985,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/008-ai-08-alphafold.jpg",
+        summary: "AlphaFold 以深度学习预测蛋白质结构，并通过数据库开放结果，代表 AI 进入科学发现基础设施。",
+        coordinateReason: "X-：预测模型和数据库系统；Y-：生命科学与结构生物学；Z：AI4Science 现代端。"
+      },
+      {
+        id: "ai-chatgpt",
+        title: "ChatGPT / RLHF 对话界面",
+        year: 2022,
+        lane: "技术",
+        quadrant: "tech-science",
+        x: -0.56,
+        y: -0.58,
+        docZ: 1.00,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/009-ai-09-chatgpt.jpg",
+        summary: "ChatGPT 把大语言模型转化为可对话的自然语言界面，使提示词成为文本、图像、代码和空间生成的控制语言。",
+        coordinateReason: "X-：大语言模型与交互界面；Y-：知识自动化和模型评测；靠近中心表示其跨艺术、建筑和知识工作。"
+      },
+      {
+        id: "ai-graphcast",
+        title: "GraphCast AI 天气预测模型",
+        year: 2023,
+        lane: "科学",
+        quadrant: "tech-science",
+        x: -0.50,
+        y: -0.86,
+        docZ: 1.02,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/010-ai-10-graphcast.jpg",
+        summary: "GraphCast 以图神经网络进行全球天气预测，体现 AI 对地球系统科学、环境风险和城市决策的介入。",
+        coordinateReason: "X-：图神经网络和预测系统；Y-：地球系统科学；Z：AI4Science 的当代环境节点。"
+      },
+      {
+        id: "ai-deepdream",
+        title: "Google DeepDream / Inceptionism",
+        year: 2015,
+        lane: "艺术",
+        quadrant: "art-science",
+        x: 0.46,
+        y: -0.74,
+        docZ: 0.94,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/011-ai-11-deepdream.jpg",
+        summary: "DeepDream 将神经网络内部特征反向放大为幻觉式图像，使模型视觉第一次大规模进入公众审美经验。",
+        coordinateReason: "X+：可观看的 AI 图像风格；Y-：神经网络特征层和科学可视化。"
+      },
+      {
+        id: "ai-next-rembrandt",
+        title: "The Next Rembrandt",
+        year: 2016,
+        lane: "艺术",
+        quadrant: "art-science",
+        x: 0.70,
+        y: -0.55,
+        docZ: 0.95,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/012-ai-12-next-rembrandt.jpg",
+        summary: "The Next Rembrandt 用机器学习、图像分析和三维打印复现艺术史风格，提出作者性与数据化艺术史问题。",
+        coordinateReason: "X+：艺术史图像和风格复现；Y-：图像统计、面部结构与材料模拟。"
+      },
+      {
+        id: "ai-edmond-de-belamy",
+        title: "Obvious《Edmond de Belamy》",
+        year: 2018,
+        lane: "艺术",
+        quadrant: "art-science",
+        x: 0.82,
+        y: -0.56,
+        docZ: 0.965,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/013-ai-13-edmond-de-belamy.jpg",
+        summary: "《Edmond de Belamy》让 GAN 图像进入拍卖制度，集中暴露模型、作者、署名和艺术价值机制问题。",
+        coordinateReason: "X+：艺术市场与肖像作品；Y-：生成模型、训练数据和算法署名。"
+      },
+      {
+        id: "ai-imagenet-roulette",
+        title: "Trevor Paglen & Kate Crawford《ImageNet Roulette》",
+        year: 2019,
+        lane: "艺术",
+        quadrant: "art-science",
+        x: 0.60,
+        y: -0.84,
+        docZ: 0.972,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/014-ai-14-imagenet-roulette.jpg",
+        summary: "《ImageNet Roulette》把训练集分类、身份标签和偏见问题变成可体验的批判性工具。",
+        coordinateReason: "X+：艺术与批判性交互；Y-：机器视觉分类学和训练集制度。"
+      },
+      {
+        id: "ai-mosaic-virus",
+        title: "Anna Ridler《Mosaic Virus》",
+        year: 2019,
+        lane: "艺术",
+        quadrant: "art-science",
+        x: 0.72,
+        y: -0.70,
+        docZ: 0.974,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/015-ai-15-mosaic-virus.jpg",
+        summary: "《Mosaic Virus》把郁金香图像、GAN 生成和比特币价格波动结合，展示生成模型如何吸收自然和经济数据。",
+        coordinateReason: "X+：生成式艺术作品；Y-：植物图像、市场数据和模型规则。"
+      },
+      {
+        id: "ai-dalle-2",
+        title: "DALL-E 2 文本到图像系统",
+        year: 2022,
+        lane: "艺术",
+        quadrant: "art-science",
+        x: 0.58,
+        y: -0.52,
+        docZ: 1.00,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/016-ai-16-dalle-2.jpg",
+        summary: "DALL-E 2 将自然语言描述转化为图像，使提示词、风格和构图成为可操作的创作界面。",
+        coordinateReason: "X+：图像生成和创作界面；Y-：图文对齐、扩散模型和评测体系。"
+      },
+      {
+        id: "ai-midjourney",
+        title: "Midjourney 社群式生成图像环境",
+        year: 2023,
+        lane: "艺术",
+        quadrant: "art-science",
+        x: 0.84,
+        y: -0.28,
+        docZ: 1.03,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/017-ai-17-midjourney.jpg",
+        summary: "Midjourney 把文本到图像生成嵌入社群提示、风格扩散和快速迭代环境，形成平台化视觉文化。",
+        coordinateReason: "X+：社群式图像生产；Y-：模型和训练数据约束，靠近轴线表示平台环境属性。"
+      },
+      {
+        id: "ai-machine-hallucinations",
+        title: "Refik Anadol《Machine Hallucinations》",
+        year: 2019,
+        lane: "艺术",
+        quadrant: "art-env",
+        x: 0.78,
+        y: 0.78,
+        docZ: 0.972,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/018-ai-18-machine-hallucinations.jpg",
+        summary: "《Machine Hallucinations》用大规模城市、自然或文化图像数据生成沉浸式数据雕塑，把 AI 图像转为空间体验。",
+        coordinateReason: "X+：数据艺术和沉浸式视觉；Y+：展览空间、建筑尺度屏幕和环境包围。"
+      },
+      {
+        id: "ai-unsupervised-moma",
+        title: "Refik Anadol《Unsupervised -- MoMA》",
+        year: 2022,
+        lane: "艺术",
+        quadrant: "art-env",
+        x: 0.84,
+        y: 0.72,
+        docZ: 1.00,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/019-ai-19-unsupervised-moma.jpg",
+        summary: "《Unsupervised》以 MoMA 收藏数据和实时环境输入生成博物馆空间中的持续视觉输出。",
+        coordinateReason: "X+：机构化 AI 艺术；Y+：博物馆场所、展墙尺度和现场环境数据。"
+      },
+      {
+        id: "ai-drawing-operations",
+        title: "Sougwen Chung《Drawing Operations》",
+        year: 2015,
+        lane: "艺术",
+        quadrant: "art-env",
+        x: 0.56,
+        y: 0.42,
+        docZ: 0.965,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/020-ai-20-drawing-operations.jpg",
+        summary: "《Drawing Operations》让艺术家与机器臂协同绘画，使身体动作、算法反馈和现场绘图构成同一空间系统。",
+        coordinateReason: "X+：艺术表演与绘图；Y+：机器人身体、现场布置和人机协作空间。"
+      },
+      {
+        id: "ai-runway-gen2",
+        title: "Runway Gen-2 文本到视频系统",
+        year: 2023,
+        lane: "艺术",
+        quadrant: "art-env",
+        x: 0.68,
+        y: 0.30,
+        docZ: 1.02,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/021-ai-21-runway-gen2.jpg",
+        summary: "Runway Gen-2 将文本、图像和视频提示转化为视频片段，使场景、镜头和运动成为可生成对象。",
+        coordinateReason: "X+：生成式影像生产；Y+：场景空间、镜头环境和叙事空间。"
+      },
+      {
+        id: "ai-dataland",
+        title: "DATALAND / Large Nature Model",
+        year: 2026,
+        lane: "艺术",
+        quadrant: "art-env",
+        x: 0.80,
+        y: 0.90,
+        docZ: 1.06,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/022-ai-22-dataland-large-nature-model.jpg",
+        summary: "DATALAND 与 Large Nature Model 把自然数据、AI 模型和沉浸式展馆结合，指向专门化 AI 艺术空间。",
+        coordinateReason: "X+：AI 艺术机构和自然数据模型；Y+：展馆、沉浸环境和多感官空间。"
+      },
+      {
+        id: "ai-project-discover",
+        title: "Autodesk Project Discover",
+        year: 2017,
+        lane: "环境:建筑",
+        quadrant: "tech-env",
+        x: -0.76,
+        y: 0.72,
+        docZ: 0.962,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/023-ai-23-project-discover.jpg",
+        summary: "Project Discover 以生成式设计方法探索办公空间布局，在约束、目标和评价函数之间生成候选方案。",
+        coordinateReason: "X-：算法搜索和目标函数；Y+：办公空间组织和建筑平面。"
+      },
+      {
+        id: "ai-autodesk-mars",
+        title: "Autodesk MaRS Office 生成式办公室布局",
+        year: 2017,
+        lane: "环境:建筑",
+        quadrant: "tech-env",
+        x: -0.68,
+        y: 0.84,
+        docZ: 0.965,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/024-ai-24-autodesk-mars.jpg",
+        summary: "Autodesk MaRS Office 将邻接、日照、视野和工作模式等目标纳入实际办公室布局的生成式探索。",
+        coordinateReason: "X-：生成式设计计算；Y+：真实办公室和建筑使用环境。"
+      },
+      {
+        id: "ai-project-sunroof",
+        title: "Google Project Sunroof",
+        year: 2015,
+        lane: "环境:建筑",
+        quadrant: "tech-env",
+        x: -0.54,
+        y: 0.66,
+        docZ: 0.95,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/025-ai-25-project-sunroof.png",
+        summary: "Project Sunroof 利用地图、屋顶几何、阴影和天气数据估算太阳能潜力，把建筑表皮转化为能源数据界面。",
+        coordinateReason: "X-：地图与数据模型；Y+：屋顶、太阳能和城市能源环境。"
+      },
+      {
+        id: "ai-omniverse",
+        title: "NVIDIA Omniverse / 工业数字孪生",
+        year: 2024,
+        lane: "环境:建筑",
+        quadrant: "tech-env",
+        x: -0.88,
+        y: 0.88,
+        docZ: 1.04,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/026-ai-26-omniverse.jpg",
+        summary: "Omniverse 以 OpenUSD、实时仿真和协作工作流支撑工业数字孪生、机器人训练和实体 AI。",
+        coordinateReason: "X-：仿真平台和合成数据；Y+：工厂、城市、机器人环境和大型空间系统。"
+      },
+      {
+        id: "ai-cityscope",
+        title: "MIT CityScope / 城市模拟与协同规划平台",
+        year: 2024,
+        lane: "环境:建筑",
+        quadrant: "tech-env",
+        x: -0.58,
+        y: 0.78,
+        docZ: 1.00,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/027-ai-27-cityscope.jpg",
+        summary: "CityScope 将城市情境转化为可交互、可模拟和可协同讨论的模型界面，为 AI 参与规划提供空间框架。",
+        coordinateReason: "X-：平台、模型和交互计算；Y+：城市模拟、协同规划和智能环境。"
+      },
+      {
+        id: "ai-data-center",
+        title: "AI 数据中心与 GPU/TPU 基础设施",
+        year: 2026,
+        lane: "环境:建筑",
+        quadrant: "tech-env",
+        x: -0.92,
+        y: 0.62,
+        docZ: 1.05,
+        layoutZ: AI_ERA_PLANE_Z,
+        image: "./assets/node-images/028-ai-28-ai-data-center.webp",
+        summary: "AI 数据中心由 GPU/TPU 集群、冷却系统、电力网络、机房空间和云平台共同构成，是生成式 AI 的物质底座。",
+        coordinateReason: "X-：硬件、云平台和训练基础设施；Y+：数据中心建筑、能源和冷却空间。"
+      }
+    ];
+
+    const aiEraLinks = [
+      ["ai-imagenet", "ai-alexnet", "mechanism", "技术或科学机制相同", "ImageNet 基准支撑深度学习视觉突破"],
+      ["ai-alexnet", "ai-clip", "mechanism", "技术或科学机制相同", "视觉识别模型转向开放词汇图文对齐"],
+      ["ai-transformer", "ai-clip", "mechanism", "技术或科学机制相同", "注意力架构扩展到图文模型"],
+      ["ai-clip", "ai-dalle-2", "mechanism", "技术或科学机制相同", "图文对齐成为文本到图像生成前提"],
+      ["ai-clip", "ai-latent-diffusion", "mechanism", "技术或科学机制相同", "文本语义条件进入扩散生成流程"],
+      ["ai-latent-diffusion", "ai-dalle-2", "mechanism", "技术或科学机制相同", "扩散模型推动高质量文本到图像生成"],
+      ["ai-transformer", "ai-chatgpt", "influence", "影响/继承", "Transformer 架构被扩展为对话式大语言模型"],
+      ["ai-alphago", "ai-chatgpt", "influence", "影响/继承", "AI 公共化从策略游戏扩展到自然语言知识界面"],
+      ["ai-gan", "ai-edmond-de-belamy", "mechanism", "技术或科学机制相同", "GAN 生成机制进入艺术市场"],
+      ["ai-gan", "ai-mosaic-virus", "mechanism", "技术或科学机制相同", "GAN 机制被转译为数据驱动艺术作品"],
+      ["ai-deepdream", "ai-next-rembrandt", "chronology", "前史/后继", "AI 图像审美从神经网络幻觉走向艺术史复现"],
+      ["ai-next-rembrandt", "ai-edmond-de-belamy", "chronology", "前史/后继", "AI 艺术从风格复现进入市场制度"],
+      ["ai-imagenet", "ai-imagenet-roulette", "critique", "批判/反转", "训练集分类被批判性作品反向展示"],
+      ["ai-dalle-2", "ai-midjourney", "influence", "影响/继承", "文本到图像接口扩展为社群式视觉生产环境"],
+      ["ai-latent-diffusion", "ai-midjourney", "mechanism", "技术或科学机制相同", "扩散式生成成为平台化图像生产机制"],
+      ["ai-dalle-2", "ai-runway-gen2", "influence", "影响/继承", "文本到图像扩展为文本到视频和场景生成"],
+      ["ai-machine-hallucinations", "ai-unsupervised-moma", "spatial-type", "空间类型相同", "数据雕塑进入博物馆沉浸式展示空间"],
+      ["ai-unsupervised-moma", "ai-dataland", "spatial-type", "空间类型相同", "博物馆展厅扩展为专门化 AI 艺术展馆"],
+      ["ai-machine-hallucinations", "ai-unsupervised-moma", "influence", "影响/继承", "Machine Hallucinations 方法进入 MoMA 收藏数据场景"],
+      ["ai-unsupervised-moma", "ai-dataland", "influence", "影响/继承", "机构展览转向 AI 艺术空间基础设施"],
+      ["ai-drawing-operations", "ai-runway-gen2", "agentic-action", "Agentic 空间动作相同", "人机协作动作扩展为可提示的影像空间生成"],
+      ["ai-project-discover", "ai-autodesk-mars", "spatial-type", "空间类型相同", "生成式办公布局从研究原型进入真实办公室案例"],
+      ["ai-autodesk-mars", "ai-cityscope", "spatial-type", "空间类型相同", "生成式建筑布局扩展到城市模拟与协同规划"],
+      ["ai-cityscope", "ai-omniverse", "spatial-type", "空间类型相同", "城市模拟平台扩展为工业数字孪生环境"],
+      ["ai-project-sunroof", "ai-cityscope", "mechanism", "技术或科学机制相同", "屋顶能源数据与城市模拟共享地理环境计算机制"],
+      ["ai-data-center", "ai-transformer", "mechanism", "技术或科学机制相同", "GPU/TPU 基础设施支撑基础模型训练"],
+      ["ai-data-center", "ai-chatgpt", "mechanism", "技术或科学机制相同", "数据中心与云平台支撑大语言模型公共化"],
+      ["ai-data-center", "ai-omniverse", "mechanism", "技术或科学机制相同", "AI 基础设施支撑数字孪生和实体 AI 仿真"],
+      ["ai-data-center", "ai-latent-diffusion", "mechanism", "技术或科学机制相同", "大规模计算基础设施支撑扩散模型训练和部署"],
+      ["ai-chatgpt", "ai-project-discover", "agentic-action", "Agentic 空间动作相同", "自然语言语义操作指向生成式空间搜索"],
+      ["ai-chatgpt", "ai-cityscope", "agentic-action", "Agentic 空间动作相同", "自然语言界面可转译为城市模拟与协同规划命令"],
+      ["ai-chatgpt", "ai-omniverse", "agentic-action", "Agentic 空间动作相同", "语言提示进入数字孪生和空间仿真工作流"],
+      ["ai-chatgpt", "ai-runway-gen2", "agentic-action", "Agentic 空间动作相同", "提示词驱动场景、镜头和运动生成"],
+      ["ai-alphafold", "ai-graphcast", "mechanism", "技术或科学机制相同", "AI4Science 从生命结构预测扩展到地球系统预测"],
+      ["ai-graphcast", "ai-project-sunroof", "influence", "影响/继承", "学习型环境预测连接到建筑能源和城市决策"],
+      ["ai-alphago", "ai-drawing-operations", "agentic-action", "Agentic 空间动作相同", "强化学习公共化与人机协作动作共同指向机器策略/反馈行为"]
+    ];
+
+    function applyAiEraLayer() {
+      const aiNodes = aiEraNodeSpecs.map((spec, index) => lockAiEraPlaneNode({
+        id: spec.id,
+        title: spec.title,
+        lane: spec.lane,
+        year: spec.year,
+        startYear: spec.year,
+        endYear: spec.year,
+        z: AI_ERA_PLANE_Z,
+        timeZ: AI_ERA_PLANE_Z,
+        layoutZ: AI_ERA_PLANE_Z,
+        phase: "ai",
+        phaseLabel: "AI 时代",
+        quadrant: spec.quadrant,
+        x: spec.x,
+        y: spec.y,
+        summary: spec.summary,
+        image: spec.image,
+        imageMode: "ai-era-local-asset",
+        featureImage: true,
+        featureImageRank: index + 1,
+        featureImageScore: 100 - index,
+        featureImageReason: "AI 时代节点配图常显",
+        sourcePath: "00_AI时代节点调研_0705.md",
+        coordinateReason: normalizeAiCoordinateReason(spec.coordinateReason),
+        selectionReason: "AI 时代现代端 XY 平面补入节点；来自 00_AI时代节点调研_0705.md",
+        viewRole: "ai-era-layer",
+        relations: [
+          "AI 时代节点",
+          "现代端 XY 平面",
+          `统一Z平面：${AI_ERA_PLANE_Z.toFixed(3)}`,
+          `图片：${spec.image.replace("./", "")}`,
+          `定位依据：${normalizeAiCoordinateReason(spec.coordinateReason)}`
+        ]
+      }));
+      const aiLinks = aiEraLinks.map(([from, to, type, label, evidence], index) => ({
+        id: `ai-rel-${String(index + 1).padStart(2, "0")}-${from}-${to}`,
+        from,
+        to,
+        type,
+        label,
+        directionReason: relationDirectionForAi(type),
+        evidence
+      }));
+      graphData.nodes = [...graphData.nodes, ...aiNodes].map(lockAiEraPlaneNode);
+      graphData.links = [...(graphData.links || []), ...aiLinks];
+      graphData.maxYear = Math.max(graphData.maxYear || 2024, 2026);
+      graphData.summary = {
+        ...(graphData.summary || {}),
+        runtimeNodes: graphData.nodes.length,
+        aiEraNodes: aiNodes.length,
+        aiEraRelations: aiLinks.length,
+        relationTotal: graphData.links.length,
+        byPhase: {
+          ...(graphData.summary?.byPhase || {}),
+          "AI 时代": aiNodes.length
+        }
+      };
+    }
+
+    function relationDirectionForAi(type) {
+      return {
+        chronology: "较早 AI 节点 -> 较晚 AI 节点",
+        influence: "思想/方法来源 -> 被继承或转化的 AI 节点",
+        critique: "被批判对象 -> 批判或反转它的 AI 节点",
+        "spatial-type": "较早空间系统 -> 较晚空间系统",
+        mechanism: "技术或科学机制源头 -> 后续 AI 节点",
+        "agentic-action": "共享同一空间动作或提示动作的源节点 -> 后续展开节点"
+      }[type] || "AI 时代节点关系";
+    }
+
+    applyAiEraLayer();
+
+    const defaultRelationTypes = [
+      { type: "chronology", label: "前史/后继", color: "#8a6e3d", directionRule: "早期节点 -> 后期节点" },
+      { type: "influence", label: "影响/继承", color: "#4e7c73", directionRule: "思想/方法来源 -> 被继承或转化的节点" },
+      { type: "critique", label: "批判/反转", color: "#8b5d6b", directionRule: "被批判对象 -> 批判或反转它的节点" },
+      { type: "spatial-type", label: "空间类型相同", color: "#667aa3", directionRule: "较早案例 -> 较晚案例" },
+      { type: "mechanism", label: "技术或科学机制相同", color: "#6f7e52", directionRule: "机制源头 -> 空间应用节点" },
+      { type: "agentic-action", label: "Agentic 空间动作相同", color: "#7b6aa8", directionRule: "共享同一宏命令/空间动作的源节点 -> 后续展开节点" }
+    ];
+
+    function normalizeRelationTypes(rawTypes) {
+      const incoming = Array.isArray(rawTypes) && rawTypes.length ? rawTypes : defaultRelationTypes;
+      const merged = new Map(defaultRelationTypes.map((item) => [item.type, { ...item }]));
+      incoming.forEach((item) => {
+        if (!item?.type) return;
+        merged.set(item.type, { ...(merged.get(item.type) || {}), ...item });
+      });
+      return defaultRelationTypes.map((item) => merged.get(item.type)).filter(Boolean);
+    }
+
+    graphData.relationTypes = normalizeRelationTypes(graphData.relationTypes);
+    const relationTypes = graphData.relationTypes;
+    const relationTypeMap = new Map(relationTypes.map((item) => [item.type, item]));
+
+    function normalizeLink(raw, index) {
+      if (Array.isArray(raw)) {
+        return {
+          id: `legacy-${index}`,
+          from: raw[0],
+          to: raw[1],
+          type: "chronology",
+          label: "前史/后继",
+          directionReason: "旧数组关系按前后顺序解释为时间后继",
+          evidence: "legacy array link"
+        };
+      }
+      const type = relationTypeMap.has(raw?.type) ? raw.type : "chronology";
+      const typeMeta = relationTypeMap.get(type) || relationTypes[0];
+      return {
+        id: raw?.id || `rel-${index}`,
+        from: raw?.from,
+        to: raw?.to,
+        type,
+        label: raw?.label || typeMeta.label,
+        directionReason: raw?.directionReason || typeMeta.directionRule,
+        evidence: raw?.evidence || ""
+      };
+    }
+
+    graphData.links = (graphData.links || [])
+      .map(normalizeLink)
+      .filter((link) => link.from && link.to);
+
+    const phaseNames = {
+      all: "全部时间层",
+      early: "更早",
+      pre: "CIAM 前史",
+      ciam: "CIAM 核心",
+      post: "后续转向",
+      late: "更晚",
+      ai: "AI 时代"
+    };
+
+    const quadrantNames = {
+      all: "全部象限",
+      "art-env": "艺术 x 环境/建筑",
+      "tech-env": "技术 x 环境/建筑",
+      "tech-science": "技术 x 科学",
+      "art-science": "艺术 x 科学"
+    };
+
+    const graph = document.getElementById("graph");
+    const gridLayer = document.getElementById("gridLayer");
+    const linkLayer = document.getElementById("linkLayer");
+    const imageLayer = document.getElementById("imageLayer");
+    const nodeLayer = document.getElementById("nodeLayer");
+    const labelLayer = document.getElementById("labelLayer");
+    const projectionSvgs = {
+      xy: document.getElementById("projectionXY"),
+      yz: document.getElementById("projectionYZ"),
+      xz: document.getElementById("projectionXZ")
+    };
+    const detailBody = document.getElementById("detailBody");
+    const nodeList = document.getElementById("nodeList");
+    const searchInput = document.getElementById("searchInput");
+    const selectedReadout = document.getElementById("selectedReadout");
+    const filterReadout = document.getElementById("filterReadout");
+    const totalCount = document.getElementById("totalCount");
+    const runtimeModeMeta = document.getElementById("runtimeModeMeta");
+    const timeRangeMeta = document.getElementById("timeRangeMeta");
+    const timelineTrack = document.getElementById("timelineTrack");
+    const relationLegend = document.getElementById("relationLegend");
+    const relationButtons = document.getElementById("relationButtons");
+    const relationModeButtons = document.getElementById("relationModeButtons");
+    const relationOverviewList = document.getElementById("relationOverviewList");
+    const labelsButton = document.getElementById("labelsButton");
+    const fitButton = document.getElementById("fitButton");
+    const playButton = document.getElementById("playButton");
+    const timePlayButton = document.getElementById("timePlayButton");
+    const rotateLeftButton = document.getElementById("rotateLeftButton");
+    const rotateRightButton = document.getElementById("rotateRightButton");
+    const isoViewButton = document.getElementById("isoViewButton");
+    const zoomOutButton = document.getElementById("zoomOutButton");
+    const zoomInButton = document.getElementById("zoomInButton");
+    const export8kButton = document.getElementById("export8kButton");
+    const viewReadout = document.getElementById("viewReadout");
+    const defaultViewBox = {
+      x: -180,
+      y: -480,
+      width: 1500,
+      height: 1800
+    };
+    const zoomBounds = {
+      min: 0.58,
+      max: 3.4
+    };
+    const isometricView = {
+      yaw: 315,
+      pitch: -35.264
+    };
+
+    const state = {
+      phase: "all",
+      quadrant: "all",
+      query: "",
+      selectedId: "",
+      labels: false,
+      activeRelations: new Set(relationTypes.map((item) => item.type)),
+      relationMode: "all",
+      playing: false,
+      animationFrame: null,
+      lastFrameTime: null,
+      rotationSpeed: 5.2,
+      timePlaying: false,
+      timeAnimationFrame: null,
+      timeLastFrameTime: null,
+      timeProgress: 1,
+      timeDuration: 9000,
+      exporting: false,
+      view: {
+        yaw: 288,
+        pitch: -54,
+        zoom: 1,
+        centerX: defaultViewBox.x + defaultViewBox.width / 2,
+        centerY: defaultViewBox.y + defaultViewBox.height / 2
+      }
+    };
+
+    const nodeMap = new Map(graphData.nodes.map((node) => [node.id, node]));
+    const svgNS = "http://www.w3.org/2000/svg";
+    const NODE_VISUAL_SCALE = 0.7;
+
+    function el(name, attrs = {}) {
+      const element = document.createElementNS(svgNS, name);
+      Object.entries(attrs).forEach(([key, value]) => {
+        element.setAttribute(key, value);
+      });
+      return element;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
+    }
+
+    function formatYear(value) {
+      const number = Number(value);
+      if (!Number.isFinite(number)) return escapeHtml(value);
+      return Number.isInteger(number) ? String(number) : number.toFixed(1).replace(/\.0$/, "");
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function stableHash(value) {
+      return String(value).split("").reduce((hash, char) => ((hash << 5) - hash + char.charCodeAt(0)) | 0, 0);
+    }
+
+    function truncateTitle(title, maxLength) {
+      const text = String(title ?? "");
+      return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
+    }
+
+    const camera3d = {
+      screen: { x: 600, y: 420 },
+      focus: { x: 0, y: 0, z: 0.5 },
+      scale: 330,
+      zScale: 3.9
+    };
+
+    const timeZPoints = [
+      { year: 1500, z: 0 },
+      { year: 1900, z: 0.26 },
+      { year: 1928, z: 0.34 },
+      { year: 1959, z: 0.78 },
+      { year: 1975, z: 0.88 },
+      { year: 2026, z: 1 }
+    ];
+
+    function yearToZ(year) {
+      if (year <= timeZPoints[0].year) return timeZPoints[0].z;
+      for (let index = 0; index < timeZPoints.length - 1; index += 1) {
+        const left = timeZPoints[index];
+        const right = timeZPoints[index + 1];
+        if (year <= right.year) {
+          const ratio = (year - left.year) / (right.year - left.year);
+          return Math.max(0, Math.min(1, left.z + (right.z - left.z) * ratio));
+        }
+      }
+      return timeZPoints[timeZPoints.length - 1].z;
+    }
+
+    function nodeZ(node) {
+      if (node?.phase === "ai") return AI_ERA_PLANE_Z;
+      if (typeof node.layoutZ === "number") return node.layoutZ;
+      return typeof node.z === "number" ? node.z : yearToZ(node.year);
+    }
+
+    function normalizeYaw(yaw) {
+      return ((yaw % 360) + 360) % 360;
+    }
+
+    function clampPitch(pitch) {
+      return Math.max(-72, Math.min(72, pitch));
+    }
+
+    function toRadians(degrees) {
+      return degrees * Math.PI / 180;
+    }
+
+    function mapVisualAxes(x, y, z = 0) {
+      return {
+        x,
+        y: z * camera3d.zScale,
+        z: y
+      };
+    }
+
+    function rotateWorld(x, y, z) {
+      const yaw = toRadians(state.view.yaw);
+      const pitch = toRadians(state.view.pitch);
+      const world = mapVisualAxes(x, y, z);
+      const focus = mapVisualAxes(camera3d.focus.x, camera3d.focus.y, camera3d.focus.z);
+      const localX = world.x - focus.x;
+      const localY = world.y - focus.y;
+      const localZ = world.z - focus.z;
+      const cosYaw = Math.cos(yaw);
+      const sinYaw = Math.sin(yaw);
+      const yawX = localX * cosYaw - localY * sinYaw;
+      const yawY = localX * sinYaw + localY * cosYaw;
+      const cosPitch = Math.cos(pitch);
+      const sinPitch = Math.sin(pitch);
+      return {
+        x: yawX,
+        y: yawY * cosPitch - localZ * sinPitch,
+        z: yawY * sinPitch + localZ * cosPitch
+      };
+    }
+
+    function projectGridPoint(x, y, z = 0) {
+      const rotated = rotateWorld(x, y, z);
+      return {
+        x: camera3d.screen.x + rotated.x * camera3d.scale,
+        y: camera3d.screen.y - rotated.y * camera3d.scale,
+        cameraZ: rotated.z,
+        depthScale: 1
+      };
+    }
+
+    function project(node) {
+      const z = nodeZ(node);
+      const point = projectGridPoint(node.x, node.y, z);
+      const base = projectGridPoint(node.x, node.y, 0);
+      return {
+        x: point.x,
+        y: point.y,
+        baseX: base.x,
+        baseY: base.y,
+        t: z,
+        cameraZ: point.cameraZ,
+        depthScale: point.depthScale
+      };
+    }
+
+    function matchesStaticFilters(node) {
+      const query = state.query.trim().toLowerCase();
+      const phaseMatch = state.phase === "all" || node.phase === state.phase;
+      const quadrantMatch = state.quadrant === "all" || node.quadrant === state.quadrant;
+      const agentic = node.agentic || {};
+      const queryMatch = !query || [
+        node.title,
+        node.summary,
+        node.year,
+        node.phase,
+        node.phaseLabel,
+        node.lane,
+        node.sourcePath,
+        node.coordinateReason,
+        node.selectionReason,
+        node.imageMode,
+        quadrantNames[node.quadrant],
+        ...(node.relations || []),
+        ...(agentic.cellTags || []),
+        ...(agentic.requirementTags || []),
+        ...(agentic.macroCommands || []),
+        ...(agentic.ruleChecks || [])
+      ].join(" ").toLowerCase().includes(query);
+      return phaseMatch && quadrantMatch && queryMatch;
+    }
+
+    function timePlaybackActive() {
+      return state.timePlaying || state.timeProgress < 0.999;
+    }
+
+    function timeRevealKey(node) {
+      if (state.phase === "ai") return Number.isFinite(Number(node.year)) ? Number(node.year) : 2026;
+      if (node.phase === "ai") return AI_ERA_PLANE_Z;
+      return nodeZ(node);
+    }
+
+    function timeRevealDomain() {
+      const keys = graphData.nodes
+        .filter(matchesStaticFilters)
+        .map(timeRevealKey)
+        .filter(Number.isFinite);
+      if (!keys.length) return { min: 0, max: 1 };
+      let min = Math.min(...keys);
+      let max = Math.max(...keys);
+      if (Math.abs(max - min) < 0.0001) max = min + 1;
+      return { min, max };
+    }
+
+    function currentTimeThreshold() {
+      if (!timePlaybackActive()) return Number.POSITIVE_INFINITY;
+      const domain = timeRevealDomain();
+      return domain.min + (domain.max - domain.min) * clamp(state.timeProgress, 0, 1) + 0.0001;
+    }
+
+    function isTimeRevealed(node) {
+      if (!timePlaybackActive()) return true;
+      return timeRevealKey(node) <= currentTimeThreshold();
+    }
+
+    function isVisible(node) {
+      return matchesStaticFilters(node) && isTimeRevealed(node);
+    }
+
+    function pointList(points) {
+      return points.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+    }
+
+    function drawLine(layer, a, b, className, extra = {}) {
+      layer.appendChild(el("line", {
+        class: className,
+        x1: a.x.toFixed(1),
+        y1: a.y.toFixed(1),
+        x2: b.x.toFixed(1),
+        y2: b.y.toFixed(1),
+        ...extra
+      }));
+    }
+
+    function drawGrid() {
+      gridLayer.replaceChildren();
+      const p = projectGridPoint;
+      const aiZ = AI_ERA_PLANE_Z;
+      const origin = p(0, 0, 0);
+      const corners = [
+        p(-1, -1, 0),
+        p(1, -1, 0),
+        p(1, 1, 0),
+        p(-1, 1, 0)
+      ];
+      const topCorners = [
+        p(-1, -1, 1),
+        p(1, -1, 1),
+        p(1, 1, 1),
+        p(-1, 1, 1)
+      ];
+
+      const quadrants = [
+        { points: [origin, p(1, 0, 0), p(1, 1, 0), p(0, 1, 0)], label: "艺术 x 环境/建筑", labelPoint: p(0.64, 0.62, 0) },
+        { points: [origin, p(0, 1, 0), p(-1, 1, 0), p(-1, 0, 0)], label: "技术 x 环境/建筑", labelPoint: p(-0.62, 0.62, 0) },
+        { points: [origin, p(-1, 0, 0), p(-1, -1, 0), p(0, -1, 0)], label: "技术 x 科学", labelPoint: p(-0.62, -0.62, 0) },
+        { points: [origin, p(0, -1, 0), p(1, -1, 0), p(1, 0, 0)], label: "艺术 x 科学", labelPoint: p(0.62, -0.62, 0) }
+      ];
+
+      quadrants.forEach((quad) => {
+        gridLayer.appendChild(el("polygon", { class: "quadrant-fill", points: pointList(quad.points) }));
+        const text = el("text", { class: "small-label", x: quad.labelPoint.x.toFixed(1), y: quad.labelPoint.y.toFixed(1), "text-anchor": "middle" });
+        text.textContent = quad.label;
+        gridLayer.appendChild(text);
+      });
+
+      for (let value = -1; value <= 1.001; value += 0.5) {
+        drawLine(gridLayer, p(value, -1, 0), p(value, 1, 0), "grid-line");
+        drawLine(gridLayer, p(-1, value, 0), p(1, value, 0), "grid-line");
+      }
+
+      [yearToZ(1900), yearToZ(1928), yearToZ(1959), yearToZ(1975), 1].forEach((z) => {
+        const slab = [p(-1, -1, z), p(1, -1, z), p(1, 1, z), p(-1, 1, z)];
+        gridLayer.appendChild(el("polygon", { class: "time-slab", points: pointList(slab) }));
+      });
+
+      const aiPlanePoint = p;
+      const aiSlab = [
+        aiPlanePoint(-1, -1, aiZ),
+        aiPlanePoint(1, -1, aiZ),
+        aiPlanePoint(1, 1, aiZ),
+        aiPlanePoint(-1, 1, aiZ)
+      ];
+      gridLayer.appendChild(el("polygon", { class: "ai-time-slab", points: pointList(aiSlab) }));
+      for (let value = -1; value <= 1.001; value += 0.5) {
+        drawLine(gridLayer, aiPlanePoint(value, -1, aiZ), aiPlanePoint(value, 1, aiZ), "ai-plane-grid-line");
+        drawLine(gridLayer, aiPlanePoint(-1, value, aiZ), aiPlanePoint(1, value, aiZ), "ai-plane-grid-line");
+      }
+      drawLine(gridLayer, aiPlanePoint(-1.04, 0, aiZ), aiPlanePoint(1.04, 0, aiZ), "ai-plane-axis");
+      drawLine(gridLayer, aiPlanePoint(0, -1.04, aiZ), aiPlanePoint(0, 1.04, aiZ), "ai-plane-axis");
+
+      gridLayer.appendChild(el("polygon", { class: "space-frame", points: pointList(corners) }));
+      gridLayer.appendChild(el("polygon", { class: "space-frame", points: pointList(topCorners) }));
+      corners.forEach((corner, index) => drawLine(gridLayer, corner, topCorners[index], "depth-line"));
+
+      drawLine(gridLayer, p(-1.1, 0, 0), p(1.1, 0, 0), "axis-line", { "marker-start": "url(#arrowBlack)", "marker-end": "url(#arrowBlack)" });
+      drawLine(gridLayer, p(0, -1.1, 0), p(0, 1.1, 0), "axis-line", { "marker-start": "url(#arrowBlack)", "marker-end": "url(#arrowBlack)" });
+      drawLine(gridLayer, origin, p(0, 0, 1.12), "z-line", { "marker-end": "url(#arrowGray)" });
+
+      const labels = [
+        { point: p(1.18, 0, 0), text: "X+ 艺术", anchor: "start", className: "axis-label" },
+        { point: p(-1.16, 0, 0), text: "X- 技术", anchor: "end", className: "axis-label" },
+        { point: p(0, 1.16, 0), text: "Y+ 环境/建筑", anchor: "start", className: "axis-label" },
+        { point: p(0, -1.16, 0), text: "Y- 科学", anchor: "end", className: "axis-label" },
+        { point: p(0.05, 0.02, 1.18), text: "Z+ 靠近当下", anchor: "start", className: "axis-label" },
+        { point: aiPlanePoint(0.12, 0.12, aiZ), text: `AI 时代平面 Z=${aiZ.toFixed(2)}`, anchor: "start", className: "axis-label" },
+        { point: p(-0.08, -0.08, 0), text: `${graphData.minYear} 起点平面`, anchor: "end", className: "small-label" }
+      ];
+
+      labels.forEach((item) => {
+        const text = el("text", { class: item.className, x: item.point.x.toFixed(1), y: item.point.y.toFixed(1), "text-anchor": item.anchor });
+        text.textContent = item.text;
+        gridLayer.appendChild(text);
+      });
+
+      [1500, 1900, 1928, 1959, 1975, 2026].forEach((year) => {
+        const z = yearToZ(year);
+        const tickA = p(-0.035, 0, z);
+        const tickB = p(0.035, 0, z);
+        const labelPoint = p(0.08, 0.02, z);
+        drawLine(gridLayer, tickA, tickB, "grid-line");
+        const text = el("text", { class: "small-label", x: labelPoint.x.toFixed(1), y: labelPoint.y.toFixed(1), "text-anchor": "start" });
+        text.textContent = String(year);
+        gridLayer.appendChild(text);
+      });
+    }
+
+    function nodeRadius(node) {
+      if (node.phase === "ai") return 5.6 * NODE_VISUAL_SCALE;
+      if (node.id.startsWith("ciam-") || node.id === "athens-charter" || node.id === "otterlo-1959") return 6.2 * NODE_VISUAL_SCALE;
+      if (node.phase === "ciam") return 4.9 * NODE_VISUAL_SCALE;
+      return 4.2 * NODE_VISUAL_SCALE;
+    }
+
+    function shouldShowLabel(node, visibleIds) {
+      if (!visibleIds.has(node.id)) return false;
+      return node.phase === "ciam" || node.phase === "ai" || state.labels || node.id === state.selectedId;
+    }
+
+    function relationColor(type) {
+      return relationTypeMap.get(type)?.color || "#737373";
+    }
+
+    function relationCount(type) {
+      const key = typeof type === "string" ? type : type?.type;
+      return graphData.links.filter((link) => link.type === key).length;
+    }
+
+    function isRelationActive(type) {
+      return state.activeRelations.has(type);
+    }
+
+    function isLinkVisible(link, visibleIds) {
+      if (!visibleIds.has(link.from) || !visibleIds.has(link.to)) return false;
+      if (!isRelationActive(link.type)) return false;
+      if (state.relationMode === "hidden") return false;
+      if (state.relationMode === "current") {
+        return link.from === state.selectedId || link.to === state.selectedId;
+      }
+      return true;
+    }
+
+    function selectedNeighborIds() {
+      if (!state.selectedId) return new Set();
+      if (state.relationMode === "hidden") return new Set();
+      const neighbors = new Set();
+      graphData.links.forEach((link) => {
+        if (!isRelationActive(link.type)) return;
+        if (link.from === state.selectedId) neighbors.add(link.to);
+        if (link.to === state.selectedId) neighbors.add(link.from);
+      });
+      return neighbors;
+    }
+
+    function projectionTimeMax() {
+      const maxZ = graphData.nodes.reduce((max, node) => Math.max(max, nodeZ(node)), 1);
+      return maxZ > 1 ? Math.ceil((maxZ + 0.012) * 100) / 100 : 1;
+    }
+
+    function projectionConfigs() {
+      const timeMax = projectionTimeMax();
+      return [
+        {
+          key: "xy",
+          svg: projectionSvgs.xy,
+          xMin: -1,
+          xMax: 1,
+          yMin: -1,
+          yMax: 1,
+          xTicks: [-1, -0.5, 0, 0.5, 1],
+          yTicks: [-1, -0.5, 0, 0.5, 1],
+          xValue: (node) => node.x,
+          yValue: (node) => node.y,
+          xLeft: "X- 技术",
+          xRight: "X+ 艺术",
+          yTop: "Y+ 环境",
+          yBottom: "Y- 科学",
+          xZero: 0,
+          yZero: 0
+        },
+        {
+          key: "yz",
+          svg: projectionSvgs.yz,
+          xMin: 0,
+          xMax: timeMax,
+          yMin: -1,
+          yMax: 1,
+          xTicks: [0, yearToZ(1900), yearToZ(1928), yearToZ(1959), yearToZ(1975), 1, timeMax],
+          yTicks: [-1, -0.5, 0, 0.5, 1],
+          xValue: (node) => nodeZ(node),
+          yValue: (node) => node.y,
+          xLeft: String(graphData.minYear),
+          xRight: "当下",
+          yTop: "Y+ 环境",
+          yBottom: "Y- 科学",
+          yZero: 0,
+          timeBand: true
+        },
+        {
+          key: "xz",
+          svg: projectionSvgs.xz,
+          xMin: 0,
+          xMax: timeMax,
+          yMin: -1,
+          yMax: 1,
+          xTicks: [0, yearToZ(1900), yearToZ(1928), yearToZ(1959), yearToZ(1975), 1, timeMax],
+          yTicks: [-1, -0.5, 0, 0.5, 1],
+          xValue: (node) => nodeZ(node),
+          yValue: (node) => node.x,
+          xLeft: String(graphData.minYear),
+          xRight: "当下",
+          yTop: "X+ 艺术",
+          yBottom: "X- 技术",
+          yZero: 0,
+          timeBand: true
+        }
+      ];
+    }
+
+    function projectionBounds() {
+      return {
+        left: 24,
+        top: 16,
+        right: 292,
+        bottom: 158,
+        width: 268,
+        height: 142
+      };
+    }
+
+    function projectionX(config, value, bounds) {
+      return bounds.left + ((value - config.xMin) / (config.xMax - config.xMin)) * bounds.width;
+    }
+
+    function projectionY(config, value, bounds) {
+      return bounds.top + ((config.yMax - value) / (config.yMax - config.yMin)) * bounds.height;
+    }
+
+    function projectionPoint(node, config, bounds) {
+      return {
+        x: projectionX(config, config.xValue(node), bounds),
+        y: projectionY(config, config.yValue(node), bounds)
+      };
+    }
+
+    function projectionNodeRadius(node, selected, neighbor) {
+      if (selected) return 5.4 * NODE_VISUAL_SCALE;
+      if (node.phase === "ai") return (neighbor ? 5 : 4.5) * NODE_VISUAL_SCALE;
+      if (node.phase === "ciam") return (neighbor ? 4.4 : 3.8) * NODE_VISUAL_SCALE;
+      return (neighbor ? 3.7 : 2.9) * NODE_VISUAL_SCALE;
+    }
+
+    function drawProjectionMarkers(svg, key) {
+      const defs = el("defs");
+      relationTypes.forEach((type) => {
+        const marker = el("marker", {
+          id: `projection-arrow-${key}-${type.type}`,
+          viewBox: "0 0 10 10",
+          refX: "8",
+          refY: "5",
+          markerWidth: "5",
+          markerHeight: "5",
+          orient: "auto"
+        });
+        marker.appendChild(el("path", {
+          d: "M 0 0 L 10 5 L 0 10 z",
+          fill: type.color
+        }));
+        defs.appendChild(marker);
+      });
+      svg.appendChild(defs);
+    }
+
+    function drawProjectionAxis(svg, config, bounds) {
+      if (config.timeBand) {
+        const bandStart = projectionX(config, yearToZ(1928), bounds);
+        const bandEnd = projectionX(config, yearToZ(1959), bounds);
+        svg.appendChild(el("rect", {
+          class: "projection-band",
+          x: bandStart.toFixed(1),
+          y: bounds.top,
+          width: Math.max(1, bandEnd - bandStart).toFixed(1),
+          height: bounds.height
+        }));
+      }
+
+      svg.appendChild(el("rect", {
+        class: "projection-plot",
+        x: bounds.left,
+        y: bounds.top,
+        width: bounds.width,
+        height: bounds.height
+      }));
+
+      config.xTicks.forEach((tick) => {
+        const x = projectionX(config, tick, bounds);
+        drawLine(svg, { x, y: bounds.top }, { x, y: bounds.bottom }, "projection-grid-line");
+      });
+
+      config.yTicks.forEach((tick) => {
+        const y = projectionY(config, tick, bounds);
+        drawLine(svg, { x: bounds.left, y }, { x: bounds.right, y }, "projection-grid-line");
+      });
+
+      if (typeof config.xZero === "number") {
+        const x = projectionX(config, config.xZero, bounds);
+        drawLine(svg, { x, y: bounds.top }, { x, y: bounds.bottom }, "projection-zero-line");
+      }
+
+      if (typeof config.yZero === "number") {
+        const y = projectionY(config, config.yZero, bounds);
+        drawLine(svg, { x: bounds.left, y }, { x: bounds.right, y }, "projection-zero-line");
+      }
+
+      [
+        { x: bounds.left, y: bounds.bottom + 16, text: config.xLeft, anchor: "start", className: "projection-axis-label" },
+        { x: bounds.right, y: bounds.bottom + 16, text: config.xRight, anchor: "end", className: "projection-axis-label" },
+        { x: bounds.left + 2, y: bounds.top - 6, text: config.yTop, anchor: "start", className: "projection-axis-label" },
+        { x: bounds.left + 2, y: bounds.bottom - 4, text: config.yBottom, anchor: "start", className: "projection-label" }
+      ].forEach((label) => {
+        const text = el("text", {
+          class: label.className,
+          x: label.x.toFixed(1),
+          y: label.y.toFixed(1),
+          "text-anchor": label.anchor
+        });
+        text.textContent = label.text;
+        svg.appendChild(text);
+      });
+    }
+
+    function drawProjectionLinks(svg, config, bounds, visibleIds) {
+      graphData.links.forEach((link) => {
+        if (!isLinkVisible(link, visibleIds)) return;
+        const from = nodeMap.get(link.from);
+        const to = nodeMap.get(link.to);
+        if (!from || !to) return;
+        const a = projectionPoint(from, config, bounds);
+        const b = projectionPoint(to, config, bounds);
+        const color = relationColor(link.type);
+        const focused = state.selectedId && (link.from === state.selectedId || link.to === state.selectedId);
+        const filtered = state.activeRelations.size < relationTypes.length || state.relationMode !== "all";
+        const path = el("path", {
+          class: `projection-link${focused || filtered ? " focus-link" : ""}`,
+          "data-id": link.id,
+          "data-from": link.from,
+          "data-to": link.to,
+          "data-type": link.type,
+          "marker-end": `url(#projection-arrow-${config.key}-${link.type})`,
+          style: `--relation-color: ${color}; stroke: ${color}`,
+          d: `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} L ${b.x.toFixed(1)} ${b.y.toFixed(1)}`
+        });
+        const title = el("title", {});
+        title.textContent = `${link.label}: ${from.title} → ${to.title}`;
+        path.appendChild(title);
+        svg.appendChild(path);
+      });
+    }
+
+    function drawProjectionNodes(svg, config, bounds, visibleNodes, neighbors) {
+      visibleNodes
+        .slice()
+        .sort((a, b) => {
+          const aSelected = a.id === state.selectedId ? 1 : 0;
+          const bSelected = b.id === state.selectedId ? 1 : 0;
+          const aCiam = a.phase === "ciam" ? 1 : 0;
+          const bCiam = b.phase === "ciam" ? 1 : 0;
+          return aSelected - bSelected || aCiam - bCiam || a.year - b.year;
+        })
+        .forEach((node) => {
+          const selected = node.id === state.selectedId;
+          const neighbor = neighbors.has(node.id);
+          const point = projectionPoint(node, config, bounds);
+          const group = el("g", {
+            class: `projection-node${selected ? " selected-node" : ""}${neighbor ? " neighbor-node" : ""}`,
+            tabindex: "0",
+            role: "button",
+            "aria-label": `${node.year} ${node.title} ${config.key.toUpperCase()} 投影节点`,
+            "data-id": node.id,
+            "data-phase": node.phase,
+            transform: `translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})`
+          });
+          const title = el("title", {});
+          title.textContent = `${formatYear(node.year)} · ${node.title}`;
+          group.appendChild(title);
+          group.appendChild(el("circle", { r: projectionNodeRadius(node, selected, neighbor).toFixed(1) }));
+          group.addEventListener("click", () => selectNode(node.id));
+          group.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              selectNode(node.id);
+            }
+          });
+          svg.appendChild(group);
+        });
+    }
+
+    function drawProjectionViews(visibleNodes, visibleIds, neighbors) {
+      const bounds = projectionBounds();
+      projectionConfigs().forEach((config) => {
+        const svg = config.svg;
+        if (!svg) return;
+        svg.replaceChildren();
+        drawProjectionMarkers(svg, config.key);
+        drawProjectionAxis(svg, config, bounds);
+        drawProjectionLinks(svg, config, bounds, visibleIds);
+        drawProjectionNodes(svg, config, bounds, visibleNodes, neighbors);
+      });
+    }
+
+    function renderRelationMarkers() {
+      const defs = graph.querySelector("defs");
+      if (!defs) return;
+      defs.querySelectorAll(".relation-marker").forEach((item) => item.remove());
+      relationTypes.forEach((type) => {
+        const marker = el("marker", {
+          id: `arrow-${type.type}`,
+          class: "relation-marker",
+          viewBox: "0 0 10 10",
+          refX: "8",
+          refY: "5",
+          markerWidth: "7",
+          markerHeight: "7",
+          orient: "auto"
+        });
+        marker.appendChild(el("path", {
+          d: "M 0 0 L 10 5 L 0 10 z",
+          fill: type.color
+        }));
+        defs.appendChild(marker);
+      });
+    }
+
+    function renderRelationLegend() {
+      relationLegend.replaceChildren();
+      relationTypes.forEach((type) => {
+        const item = document.createElement("li");
+        const key = document.createElement("span");
+        key.className = "line-key";
+        key.style.setProperty("--relation-color", type.color);
+        const label = document.createElement("span");
+        label.textContent = type.label;
+        item.title = type.directionRule;
+        item.append(key, label);
+        relationLegend.appendChild(item);
+      });
+    }
+
+    function syncRelationButtons() {
+      document.querySelectorAll("[data-relation]").forEach((button) => {
+        const relation = button.dataset.relation;
+        const active = relation === "all"
+          ? state.activeRelations.size === relationTypes.length
+          : state.activeRelations.has(relation);
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    function syncRelationModeButtons() {
+      relationModeButtons.querySelectorAll("button").forEach((button) => {
+        const active = button.dataset.relationMode === state.relationMode;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    function setRelationMode(mode) {
+      state.relationMode = mode;
+      syncRelationModeButtons();
+      redrawScene();
+    }
+
+    function toggleRelationType(type) {
+      if (state.activeRelations.has(type)) {
+        state.activeRelations.delete(type);
+      } else {
+        state.activeRelations.add(type);
+      }
+      if (!state.activeRelations.size) state.activeRelations.add(type);
+      syncRelationButtons();
+      redrawScene();
+    }
+
+    function renderRelationButtons() {
+      relationButtons.replaceChildren();
+      const allButton = document.createElement("button");
+      allButton.type = "button";
+      allButton.dataset.relation = "all";
+      allButton.setAttribute("aria-pressed", "true");
+      const allKey = document.createElement("span");
+      allKey.className = "line-key";
+      allKey.style.setProperty("--relation-color", "#111111");
+      const allLabel = document.createElement("span");
+      allLabel.textContent = `全部关系 ${graphData.links.length}`;
+      allButton.append(allKey, allLabel);
+      allButton.addEventListener("click", () => {
+        state.activeRelations = new Set(relationTypes.map((item) => item.type));
+        syncRelationButtons();
+        redrawScene();
+      });
+      relationButtons.appendChild(allButton);
+
+      relationTypes.forEach((type) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.relation = type.type;
+        button.title = type.directionRule;
+        button.setAttribute("aria-pressed", "true");
+        const key = document.createElement("span");
+        key.className = "line-key";
+        key.style.setProperty("--relation-color", type.color);
+        const label = document.createElement("span");
+        label.textContent = `${type.label} ${relationCount(type)}`;
+        button.append(key, label);
+        button.addEventListener("click", () => toggleRelationType(type.type));
+        relationButtons.appendChild(button);
+      });
+      syncRelationButtons();
+    }
+
+    function renderRelationModeButtons() {
+      relationModeButtons.replaceChildren();
+      [
+        { mode: "all", label: "全部关系" },
+        { mode: "current", label: "仅当前节点" },
+        { mode: "hidden", label: "隐藏关系" }
+      ].forEach((item) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.relationMode = item.mode;
+        button.setAttribute("aria-pressed", String(item.mode === state.relationMode));
+        button.textContent = item.label;
+        button.addEventListener("click", () => setRelationMode(item.mode));
+        relationModeButtons.appendChild(button);
+      });
+      syncRelationModeButtons();
+    }
+
+    function renderRelationOverview() {
+      relationOverviewList.replaceChildren();
+      relationTypes.forEach((type) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "relation-pill";
+        button.dataset.relation = type.type;
+        button.title = `${type.label}：${type.directionRule}`;
+        button.setAttribute("aria-pressed", String(state.activeRelations.has(type.type)));
+        const key = document.createElement("span");
+        key.className = "line-key";
+        key.style.setProperty("--relation-color", type.color);
+        const name = document.createElement("span");
+        name.className = "relation-name";
+        name.textContent = type.label;
+        const count = document.createElement("span");
+        count.className = "relation-count";
+        count.textContent = String(relationCount(type.type));
+        button.append(key, name, count);
+        button.addEventListener("click", () => toggleRelationType(type.type));
+        relationOverviewList.appendChild(button);
+      });
+      syncRelationButtons();
+    }
+
+    function labelEntryFor(node, p, radius) {
+      const hash = Math.abs(stableHash(node.id));
+      const side = p.x > camera3d.screen.x ? -1 : 1;
+      const baseOffset = node.phase === "ai" ? 10 : (node.phase === "ciam" ? 8 : 6);
+      const stagger = (hash % 7 - 3) * (node.phase === "ai" ? 4.2 : (node.phase === "ciam" ? 3.8 : 3));
+      const x = side > 0
+        ? clamp(p.x + radius + baseOffset, 24, 1168)
+        : clamp(p.x - radius - baseOffset, 32, 1176);
+      const y = clamp(p.y - radius - 3 + stagger, 24, 792);
+      const maxLength = node.id === state.selectedId ? 18 : (node.phase === "ai" ? 14 : (node.phase === "ciam" ? 12 : 11));
+      const text = truncateTitle(node.title, maxLength);
+      const fontSize = node.id === state.selectedId ? 12 : (node.phase === "ai" ? 10.2 : (node.phase === "ciam" ? 9.8 : 9));
+      return {
+        node,
+        x,
+        y,
+        anchor: side > 0 ? "start" : "end",
+        text,
+        fontSize,
+        priority: node.id === state.selectedId ? 4 : (node.phase === "ai" ? 3.6 : (node.phase === "ciam" ? 3 : (state.labels ? 1 : 0)))
+      };
+    }
+
+    function labelBox(entry) {
+      const width = Math.min(156, Math.max(28, entry.text.length * entry.fontSize * 0.72));
+      const height = entry.fontSize + 5;
+      const left = entry.anchor === "end" ? entry.x - width : entry.x;
+      return {
+        left,
+        right: left + width,
+        top: entry.y - height,
+        bottom: entry.y + 4
+      };
+    }
+
+    function boxesOverlap(a, b) {
+      return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    }
+
+    function placeLabels(entries) {
+      const placed = [];
+      const byId = new Map(entries.map((entry) => [entry.node.id, entry]));
+      entries
+        .filter((entry) => entry.priority > 0 && isVisible(entry.node))
+        .sort((a, b) => b.priority - a.priority || a.y - b.y)
+        .forEach((entry) => {
+          let candidate = { ...entry };
+          let direction = Math.abs(stableHash(entry.node.title)) % 2 ? 1 : -1;
+          let step = 10;
+          for (let attempt = 0; attempt < 9; attempt += 1) {
+            const box = labelBox(candidate);
+            if (!placed.some((existing) => boxesOverlap(box, existing))) break;
+            candidate.y = clamp(entry.y + direction * step, 24, 792);
+            direction *= -1;
+            step += 5;
+          }
+          placed.push(labelBox(candidate));
+          byId.set(entry.node.id, candidate);
+        });
+      return byId;
+    }
+
+    function featureImageSize(node) {
+      const rank = node.featureImageRank || 99;
+      const selected = node.id === state.selectedId;
+      const base = selected
+        ? { width: 116, height: 86 }
+        : rank <= 12
+          ? { width: 68, height: 51 }
+          : rank <= 30
+            ? { width: 60, height: 45 }
+            : { width: 52, height: 39 };
+      const selectedBoost = selected ? 1.08 : 1;
+      const maxWidth = selected ? 152 : 112;
+      const maxHeight = selected ? 112 : 84;
+      const width = clamp(base.width * selectedBoost, base.width, maxWidth);
+      const height = clamp(base.height * selectedBoost, base.height, maxHeight);
+      return {
+        width: Number((width * NODE_VISUAL_SCALE).toFixed(1)),
+        height: Number((height * NODE_VISUAL_SCALE).toFixed(1))
+      };
+    }
+
+    function imageCardEntryFor(node, p, radius) {
+      const size = featureImageSize(node);
+      const rank = node.featureImageRank || 99;
+      return {
+        node,
+        x: p.x,
+        y: p.y,
+        radius,
+        width: size.width,
+        height: size.height,
+        cameraZ: p.cameraZ,
+        priority: node.id === state.selectedId ? 200 : 100 - rank
+      };
+    }
+
+    function imageCardBox(entry, x, y) {
+      const padding = entry.padding || 0;
+      return {
+        left: x - padding,
+        right: x + entry.width + padding,
+        top: y - padding,
+        bottom: y + entry.height + padding
+      };
+    }
+
+    function imageCardOverlapArea(a, b) {
+      const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      return overlapX > 0 && overlapY > 0 ? overlapX * overlapY : 0;
+    }
+
+    function imageCardAnchorDistance(entry, x, y) {
+      return Math.hypot(x + entry.width / 2 - entry.x, y + entry.height / 2 - entry.y);
+    }
+
+    function imageCardEdgeDistance(entry, x, y) {
+      const leftGap = x > entry.x ? x - entry.x : 0;
+      const rightGap = entry.x > x + entry.width ? entry.x - (x + entry.width) : 0;
+      const topGap = y > entry.y ? y - entry.y : 0;
+      const bottomGap = entry.y > y + entry.height ? entry.y - (y + entry.height) : 0;
+      return Math.hypot(leftGap || rightGap, topGap || bottomGap);
+    }
+
+    function imagePlacementBounds(entry) {
+      const margin = 22;
+      const bounds = {
+        minX: defaultViewBox.x + margin,
+        maxX: defaultViewBox.x + defaultViewBox.width - entry.width - margin,
+        minY: defaultViewBox.y + margin + 28,
+        maxY: defaultViewBox.y + defaultViewBox.height - entry.height - margin - 18
+      };
+      if (entry.node?.phase === "ai") {
+        const localReach = entry.node.id === state.selectedId ? 240 : 168;
+        bounds.minX = Math.min(bounds.minX, entry.x - localReach - entry.width);
+        bounds.maxX = Math.max(bounds.maxX, entry.x + localReach);
+        bounds.minY = Math.min(bounds.minY, entry.y - localReach - entry.height);
+        bounds.maxY = Math.max(bounds.maxY, entry.y + localReach);
+      }
+      return bounds;
+    }
+
+    function clampImageCard(entry, x, y) {
+      const bounds = imagePlacementBounds(entry);
+      return {
+        x: clamp(x, bounds.minX, bounds.maxX),
+        y: clamp(y, bounds.minY, bounds.maxY)
+      };
+    }
+
+    function imageCardCandidates(entry) {
+      const side = entry.x > camera3d.screen.x ? -1 : 1;
+      const vertical = entry.y > camera3d.screen.y ? -1 : 1;
+      const gap = entry.radius + 11;
+      const jitter = stableHash(entry.node.id) % 11 - 5;
+      const options = [
+        { dx: side * gap, dy: -entry.height - gap * 0.58 + jitter },
+        { dx: side * gap, dy: gap * 0.42 + jitter },
+        { dx: -side * (entry.width + gap), dy: -entry.height - gap * 0.58 - jitter },
+        { dx: -side * (entry.width + gap), dy: gap * 0.42 - jitter },
+        { dx: -entry.width / 2, dy: vertical * (entry.radius + 18) - (vertical < 0 ? entry.height : 0) },
+        { dx: side * (entry.radius + 22), dy: -entry.height / 2 },
+        { dx: -side * (entry.width + entry.radius + 22), dy: -entry.height / 2 }
+      ];
+      const hashOffset = (Math.abs(stableHash(entry.node.title)) % 360) * Math.PI / 180;
+      const rings = [entry.radius + 28, 72, 108, 148, 190, 236, 286, 340, 396];
+      rings.forEach((distance, ringIndex) => {
+        const stepCount = ringIndex < 2 ? 12 : 18;
+        for (let index = 0; index < stepCount; index += 1) {
+          const angle = hashOffset + (Math.PI * 2 * index) / stepCount;
+          options.push({
+            dx: Math.cos(angle) * distance - entry.width / 2,
+            dy: Math.sin(angle) * distance - entry.height / 2
+          });
+        }
+      });
+      const bounds = imagePlacementBounds(entry);
+      for (let row = 0; row < 6; row += 1) {
+        for (let column = 0; column < 10; column += 1) {
+          options.push({
+            dx: bounds.minX + ((bounds.maxX - bounds.minX) * column) / 9 - entry.x,
+            dy: bounds.minY + ((bounds.maxY - bounds.minY) * row) / 5 - entry.y
+          });
+        }
+      }
+      return options.map((option) => clampImageCard(entry, entry.x + option.dx, entry.y + option.dy));
+    }
+
+    function aiImageCardCandidates(entry) {
+      const preferredSide = entry.x >= camera3d.screen.x ? 1 : -1;
+      const preferredVertical = entry.y >= camera3d.screen.y ? 1 : -1;
+      const directions = [
+        [preferredSide, 0],
+        [preferredSide, -preferredVertical],
+        [preferredSide, preferredVertical],
+        [0, preferredVertical],
+          [0, -preferredVertical],
+          [-preferredSide, 0],
+          [-preferredSide, preferredVertical],
+          [-preferredSide, -preferredVertical]
+      ];
+      const gaps = state.phase === "ai" ? [28, 42, 60, 84, 112, 148, 190] : [24, 36, 52, 74, 100, 136];
+      const candidates = [];
+      gaps.forEach((gap) => {
+        directions.forEach(([horizontal, vertical]) => {
+          let x = entry.x - entry.width / 2;
+          let y = entry.y - entry.height / 2;
+          if (horizontal > 0) x = entry.x + entry.radius + gap;
+          if (horizontal < 0) x = entry.x - entry.radius - gap - entry.width;
+          if (vertical > 0) y = entry.y + entry.radius + gap;
+          if (vertical < 0) y = entry.y - entry.radius - gap - entry.height;
+          candidates.push(clampImageCard(entry, x, y));
+        });
+      });
+
+      const hashOffset = (Math.abs(stableHash(entry.node.id)) % 360) * Math.PI / 180;
+      [32, 46, 64, 88, 118, 154, 196, 244].forEach((gap, ringIndex) => {
+        const distance = Math.max(entry.width, entry.height) / 2 + entry.radius + gap;
+        const steps = ringIndex < 6 ? 24 : 18;
+        for (let index = 0; index < steps; index += 1) {
+          const angle = hashOffset + (Math.PI * 2 * index) / steps;
+          candidates.push(clampImageCard(entry, entry.x + Math.cos(angle) * distance - entry.width / 2, entry.y + Math.sin(angle) * distance - entry.height / 2));
+        }
+      });
+
+      const seen = new Set();
+      return candidates.filter((candidate) => {
+        const key = `${candidate.x.toFixed(1)}:${candidate.y.toFixed(1)}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    function placeAiImageCards(entries, avoidEntries = []) {
+      const byId = new Map();
+      if (!entries.length) return byId;
+      const padding = state.phase === "ai" ? 9 : 7;
+      const blocked = avoidEntries.map((entry) => ({ ...entry }));
+      const aiPlaced = [];
+      const densityById = new Map(entries.map((entry) => {
+        const density = entries.reduce((sum, other) => {
+          if (other.node.id === entry.node.id) return sum;
+          const distance = Math.hypot(other.x - entry.x, other.y - entry.y);
+          return sum + Math.max(0, 96 - distance);
+        }, 0);
+        return [entry.node.id, density];
+      }));
+      entries
+        .slice()
+        .sort((a, b) => {
+          const selectedDiff = (b.node.id === state.selectedId ? 1 : 0) - (a.node.id === state.selectedId ? 1 : 0);
+          if (selectedDiff) return selectedDiff;
+          const densityDiff = (densityById.get(b.node.id) || 0) - (densityById.get(a.node.id) || 0);
+          return densityDiff || b.priority - a.priority || (a.node.featureImageRank || 99) - (b.node.featureImageRank || 99);
+        })
+        .forEach((entry) => {
+          const paddedEntry = { ...entry, padding };
+          const candidates = aiImageCardCandidates(paddedEntry);
+          let best = candidates[0] || clampImageCard(paddedEntry, entry.x + entry.radius + 22, entry.y - entry.height / 2);
+          let bestCost = Number.POSITIVE_INFINITY;
+          for (const candidate of candidates) {
+            const box = imageCardBox(paddedEntry, candidate.x, candidate.y);
+            const overlap = blocked.reduce((sum, existing) => sum + imageCardOverlapArea(box, existing.box), 0);
+            const edgeDistance = imageCardEdgeDistance(entry, candidate.x, candidate.y);
+            const centerDistance = imageCardAnchorDistance(entry, candidate.x, candidate.y);
+            const localPenalty = Math.max(0, edgeDistance - 128) * 12 + Math.max(0, 22 - edgeDistance) * 60;
+            const cost = overlap * 260 + centerDistance * 0.42 + localPenalty;
+            if (cost < bestCost) {
+              best = candidate;
+              bestCost = cost;
+            }
+            if (overlap === 0 && edgeDistance >= 24 && edgeDistance <= 112) break;
+          }
+          const placedEntry = {
+            ...entry,
+            x: best.x,
+            y: best.y,
+            padding,
+            aiLocalCard: true
+          };
+          placedEntry.box = imageCardBox(placedEntry, placedEntry.x, placedEntry.y);
+          aiPlaced.push(placedEntry);
+          blocked.push(placedEntry);
+          byId.set(entry.node.id, placedEntry);
+        });
+
+      for (let iteration = 0; iteration < 36; iteration += 1) {
+        let moved = false;
+        for (let i = 0; i < aiPlaced.length; i += 1) {
+          for (let j = i + 1; j < aiPlaced.length; j += 1) {
+            const left = aiPlaced[i];
+            const right = aiPlaced[j];
+            const overlapX = Math.min(left.box.right, right.box.right) - Math.max(left.box.left, right.box.left);
+            const overlapY = Math.min(left.box.bottom, right.box.bottom) - Math.max(left.box.top, right.box.top);
+            if (overlapX <= 0 || overlapY <= 0) continue;
+            const leftDirection = left.x + left.width / 2 <= right.x + right.width / 2 ? -1 : 1;
+            const verticalDirection = left.y + left.height / 2 <= right.y + right.height / 2 ? -1 : 1;
+            const leftPinned = left.node.id === state.selectedId;
+            const rightPinned = right.node.id === state.selectedId;
+            const leftMove = leftPinned ? 0 : (rightPinned ? 1 : 0.5);
+            const rightMove = 1 - leftMove;
+            if (overlapX < overlapY) {
+              const push = overlapX + 2;
+              left.x += leftDirection * push * leftMove;
+              right.x -= leftDirection * push * rightMove;
+            } else {
+              const push = overlapY + 2;
+              left.y += verticalDirection * push * leftMove;
+              right.y -= verticalDirection * push * rightMove;
+            }
+            moved = true;
+          }
+        }
+        aiPlaced.forEach((entry) => {
+          const clamped = clampImageCard(entry, entry.x, entry.y);
+          entry.x = clamped.x;
+          entry.y = clamped.y;
+          entry.box = imageCardBox(entry, entry.x, entry.y);
+          byId.set(entry.node.id, entry);
+        });
+        if (!moved) break;
+      }
+      return byId;
+    }
+
+    function placeImageCards(entries) {
+      const padding = 8;
+      const aiEntries = entries.filter((entry) => entry.node.phase === "ai");
+      const normalEntries = entries.filter((entry) => entry.node.phase !== "ai");
+      const placed = [];
+      normalEntries
+        .slice()
+        .sort((a, b) => b.priority - a.priority || (a.node.featureImageRank || 99) - (b.node.featureImageRank || 99))
+        .forEach((entry) => {
+          const candidates = imageCardCandidates(entry);
+          let best = candidates[0];
+          let bestCost = Number.POSITIVE_INFINITY;
+          for (const candidate of candidates) {
+            const paddedEntry = { ...entry, padding };
+            const box = imageCardBox(paddedEntry, candidate.x, candidate.y);
+            const overlap = placed.reduce((sum, existing) => sum + imageCardOverlapArea(box, existing.box), 0);
+            const distance = imageCardAnchorDistance(entry, candidate.x, candidate.y);
+            const cost = overlap * 180 + distance + Math.max(0, distance - 130) * 1.6;
+            if (cost < bestCost) {
+              best = candidate;
+              bestCost = cost;
+            }
+            if (overlap === 0 && distance < 155) break;
+          }
+          const placedEntry = { ...entry, x: best.x, y: best.y, padding };
+          placedEntry.box = imageCardBox(placedEntry, placedEntry.x, placedEntry.y);
+          placed.push(placedEntry);
+        });
+
+      for (let iteration = 0; iteration < 90; iteration += 1) {
+        let moved = false;
+        for (let i = 0; i < placed.length; i += 1) {
+          for (let j = i + 1; j < placed.length; j += 1) {
+            const left = placed[i];
+            const right = placed[j];
+            const overlapX = Math.min(left.box.right, right.box.right) - Math.max(left.box.left, right.box.left);
+            const overlapY = Math.min(left.box.bottom, right.box.bottom) - Math.max(left.box.top, right.box.top);
+            if (overlapX <= 0 || overlapY <= 0) continue;
+            const leftCenterX = left.x + left.width / 2;
+            const rightCenterX = right.x + right.width / 2;
+            const leftCenterY = left.y + left.height / 2;
+            const rightCenterY = right.y + right.height / 2;
+            const leftIsHigherPriority = left.priority >= right.priority;
+            const leftWeight = leftIsHigherPriority ? 0.28 : 0.72;
+            const rightWeight = 1 - leftWeight;
+            if (overlapX < overlapY) {
+              const direction = leftCenterX <= rightCenterX ? -1 : 1;
+              const push = overlapX + 2;
+              left.x += direction * push * leftWeight;
+              right.x -= direction * push * rightWeight;
+            } else {
+              const direction = leftCenterY <= rightCenterY ? -1 : 1;
+              const push = overlapY + 2;
+              left.y += direction * push * leftWeight;
+              right.y -= direction * push * rightWeight;
+            }
+            moved = true;
+          }
+        }
+        placed.forEach((entry) => {
+          const clamped = clampImageCard(entry, entry.x, entry.y);
+          entry.x = clamped.x;
+          entry.y = clamped.y;
+          entry.box = imageCardBox(entry, entry.x, entry.y);
+        });
+        if (!moved) break;
+      }
+
+      const byId = new Map();
+      placed.forEach((entry) => {
+        byId.set(entry.node.id, entry);
+      });
+      placeAiImageCards(aiEntries).forEach((entry, id) => byId.set(id, entry));
+      return byId;
+    }
+
+    function drawFeatureImages(projectedNodes) {
+      imageLayer.replaceChildren();
+      const entries = projectedNodes
+        .filter(({ node }) => node.featureImage && node.image && isVisible(node))
+        .map(({ node, p, radius }) => imageCardEntryFor(node, p, radius));
+      const placements = placeImageCards(entries);
+
+      entries.forEach((entry) => {
+        const placement = placements.get(entry.node.id) || entry;
+        const group = el("g", {
+          class: "feature-image-card",
+          tabindex: "0",
+          role: "button",
+          "aria-label": `${entry.node.title} 图像锚点`,
+          "data-id": entry.node.id,
+          "data-rank": entry.node.featureImageRank || "",
+          "data-phase": entry.node.phase,
+          "data-billboard": "screen",
+          "data-size-mode": "fixed",
+          "data-image-width": entry.width,
+          "data-image-height": entry.height
+        });
+        const cardTitle = el("title", {});
+        cardTitle.textContent = entry.node.phase === "ai"
+          ? `AI ${entry.node.featureImageRank || ""}. ${entry.node.title}`
+          : `${entry.node.featureImageRank || ""}. ${entry.node.title}`;
+        group.appendChild(cardTitle);
+        if (entry.node.phase === "ai") {
+          const cardCenterY = placement.y + entry.height / 2;
+          const targetX = placement.x + entry.width / 2 < entry.x
+            ? placement.x + entry.width + 1
+            : placement.x - 1;
+          const controlX = (entry.x + targetX) / 2;
+          group.appendChild(el("path", {
+            class: "feature-image-leader ai-image-leader",
+            d: `M ${entry.x.toFixed(1)} ${entry.y.toFixed(1)} C ${controlX.toFixed(1)} ${entry.y.toFixed(1)}, ${controlX.toFixed(1)} ${cardCenterY.toFixed(1)}, ${targetX.toFixed(1)} ${cardCenterY.toFixed(1)}`
+          }));
+        }
+        group.appendChild(el("rect", {
+          class: "feature-image-frame",
+          x: placement.x.toFixed(1),
+          y: placement.y.toFixed(1),
+          width: entry.width.toFixed(1),
+          height: entry.height.toFixed(1)
+        }));
+        group.appendChild(el("image", {
+          href: encodeURI(entry.node.image),
+          x: placement.x.toFixed(1),
+          y: placement.y.toFixed(1),
+          width: entry.width.toFixed(1),
+          height: entry.height.toFixed(1),
+          preserveAspectRatio: "xMidYMid slice"
+        }));
+        const rank = el("text", {
+          class: "feature-image-rank",
+          x: (placement.x + 3).toFixed(1),
+          y: (placement.y + 10).toFixed(1)
+        });
+        rank.textContent = entry.node.phase === "ai"
+          ? `AI${String(entry.node.featureImageRank || "").padStart(2, "0")}`
+          : String(entry.node.featureImageRank || "");
+        group.appendChild(rank);
+        group.addEventListener("click", () => selectNode(entry.node.id));
+        group.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            selectNode(entry.node.id);
+          }
+        });
+        imageLayer.appendChild(group);
+      });
+    }
+
+    function drawLinks() {
+      linkLayer.replaceChildren();
+      graphData.links.forEach((link) => {
+        const from = nodeMap.get(link.from);
+        const to = nodeMap.get(link.to);
+        if (!from || !to) return;
+        const a = project(from);
+        const b = project(to);
+        const color = relationColor(link.type);
+        const aiPlaneLink = from.phase === "ai" && to.phase === "ai";
+        const path = el("path", {
+          class: `link relation-${link.type}${aiPlaneLink ? " ai-plane-link" : ""}`,
+          "data-id": link.id,
+          "data-from": link.from,
+          "data-to": link.to,
+          "data-type": link.type,
+          "data-label": link.label,
+          "data-direction": link.directionReason,
+          "data-evidence": link.evidence,
+          "marker-end": `url(#arrow-${link.type})`,
+          style: `--relation-color: ${color}; stroke: ${color}`,
+          d: aiPlaneLink
+            ? `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} L ${b.x.toFixed(1)} ${b.y.toFixed(1)}`
+            : `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} C ${(a.x + (b.x - a.x) * 0.38).toFixed(1)} ${(a.y - 28 - a.t * 26).toFixed(1)}, ${(a.x + (b.x - a.x) * 0.62).toFixed(1)} ${(b.y + 28 - b.t * 26).toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`
+        });
+        const title = el("title", {});
+        title.textContent = `${link.label}: ${from.title} → ${to.title}${link.evidence ? ` · ${link.evidence}` : ""}`;
+        path.appendChild(title);
+        linkLayer.appendChild(path);
+      });
+    }
+
+    function drawNodes() {
+      nodeLayer.replaceChildren();
+      imageLayer.replaceChildren();
+      labelLayer.replaceChildren();
+
+      const projectedNodes = graphData.nodes
+        .map((node) => {
+          const p = project(node);
+          const radius = nodeRadius(node) * (0.82 + p.t * 0.18) * Math.max(0.86, Math.min(1.24, p.depthScale));
+          return { node, p, radius };
+        })
+        .sort((a, b) => a.p.cameraZ - b.p.cameraZ);
+      const labelPlacements = placeLabels(projectedNodes.map(({ node, p, radius }) => labelEntryFor(node, p, radius)));
+      drawFeatureImages(projectedNodes);
+
+      projectedNodes.forEach(({ node, p, radius }) => {
+        if (node.phase !== "ai") {
+          const depth = el("g", {
+            class: "node-depth",
+            "data-id": node.id,
+            "data-phase": node.phase
+          });
+          depth.appendChild(el("ellipse", {
+            class: "node-shadow",
+            cx: p.baseX.toFixed(1),
+            cy: (p.baseY + 4).toFixed(1),
+            rx: (radius * 1.75).toFixed(1),
+            ry: (radius * 0.52).toFixed(1),
+            transform: `rotate(13 ${p.baseX.toFixed(1)} ${(p.baseY + 4).toFixed(1)})`
+          }));
+          depth.appendChild(el("line", {
+            class: "node-stem",
+            x1: p.baseX.toFixed(1),
+            y1: p.baseY.toFixed(1),
+            x2: p.x.toFixed(1),
+            y2: p.y.toFixed(1)
+          }));
+          nodeLayer.appendChild(depth);
+        }
+
+        const group = el("g", {
+          class: "node",
+          tabindex: "0",
+          role: "button",
+          "aria-label": `${node.year} ${node.title}`,
+          "data-id": node.id,
+          "data-phase": node.phase,
+          transform: `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`
+        });
+        group.appendChild(el("circle", { r: radius }));
+        group.appendChild(el("line", { class: "node-mark", x1: -radius + 4, y1: 0, x2: radius - 4, y2: 0 }));
+        group.addEventListener("click", () => selectNode(node.id));
+        group.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            selectNode(node.id);
+          }
+        });
+        nodeLayer.appendChild(group);
+
+        const placement = labelPlacements.get(node.id) || labelEntryFor(node, p, radius);
+        const labelClass = node.phase === "ai" ? "ai-label" : (node.phase === "ciam" ? "ciam-label" : "ref-label");
+        const label = el("text", {
+          class: `node-label ${labelClass}`,
+          "data-id": node.id,
+          "data-phase": node.phase,
+          "data-billboard": "screen",
+          "data-full-title": node.title,
+          x: placement.x.toFixed(1),
+          y: placement.y.toFixed(1),
+          "text-anchor": placement.anchor
+        });
+        const first = el("tspan", { x: label.getAttribute("x"), dy: "0" });
+        first.textContent = placement.text;
+        label.append(first);
+        labelLayer.appendChild(label);
+      });
+    }
+
+    function drawTimeline() {
+      timelineTrack.replaceChildren();
+      const progressFill = document.createElement("div");
+      progressFill.className = "timeline-progress-fill";
+      progressFill.id = "timelineProgressFill";
+      timelineTrack.appendChild(progressFill);
+      const years = [1500, 1900, 1928, 1959, 1975, 2026];
+      years.forEach((year) => {
+        const left = `${(yearToZ(year) * 100).toFixed(2)}%`;
+        const tick = document.createElement("div");
+        tick.className = "tick";
+        tick.style.left = left;
+        const label = document.createElement("span");
+        label.textContent = year;
+        tick.appendChild(label);
+        timelineTrack.appendChild(tick);
+      });
+
+      [
+        { start: 1500, end: 1899, className: "range-bar", title: "更早" },
+        { start: 1900, end: 1927, className: "range-bar", title: "CIAM 前史" },
+        { start: 1928, end: 1959, className: "range-bar ciam", title: "CIAM 核心" },
+        { start: 1960, end: 1975, className: "range-bar", title: "后续转向" },
+        { start: 1976, end: 2026, className: "range-bar", title: "更晚 / AI 时代" }
+      ].forEach((range) => {
+        const bar = document.createElement("div");
+        bar.className = range.className;
+        bar.title = range.title;
+        bar.style.left = `${(yearToZ(range.start) * 100).toFixed(2)}%`;
+        bar.style.width = `${((yearToZ(range.end) - yearToZ(range.start)) * 100).toFixed(2)}%`;
+        timelineTrack.appendChild(bar);
+      });
+      const marker = document.createElement("div");
+      marker.className = "timeline-progress-marker";
+      marker.id = "timelineProgressMarker";
+      timelineTrack.appendChild(marker);
+      const label = document.createElement("div");
+      label.className = "timeline-progress-label";
+      label.id = "timelineProgressLabel";
+      timelineTrack.appendChild(label);
+      updateTimelineProgress();
+    }
+
+    function zToYear(z) {
+      if (z <= timeZPoints[0].z) return timeZPoints[0].year;
+      for (let index = 0; index < timeZPoints.length - 1; index += 1) {
+        const left = timeZPoints[index];
+        const right = timeZPoints[index + 1];
+        if (z >= left.z && z <= right.z) {
+          const t = (z - left.z) / (right.z - left.z || 1);
+          return left.year + (right.year - left.year) * t;
+        }
+      }
+      return timeZPoints[timeZPoints.length - 1].year;
+    }
+
+    function currentTimeProgressLabel() {
+      if (!timePlaybackActive()) return "完整";
+      const domain = timeRevealDomain();
+      const threshold = domain.min + (domain.max - domain.min) * clamp(state.timeProgress, 0, 1);
+      if (state.phase === "ai") return `AI ${Math.round(threshold)}`;
+      if (threshold > 1.02) return "AI 时代";
+      return String(Math.round(zToYear(clamp(threshold, 0, 1))));
+    }
+
+    function updateTimelineProgress() {
+      const fill = document.getElementById("timelineProgressFill");
+      const marker = document.getElementById("timelineProgressMarker");
+      const label = document.getElementById("timelineProgressLabel");
+      if (!fill || !marker || !label) return;
+      const active = timePlaybackActive();
+      const percent = clamp(state.timeProgress, 0, 1) * 100;
+      [fill, marker, label].forEach((element) => {
+        element.style.display = active ? "block" : "none";
+      });
+      fill.style.width = `${percent.toFixed(2)}%`;
+      marker.style.left = `${percent.toFixed(2)}%`;
+      label.style.left = `${percent.toFixed(2)}%`;
+      label.textContent = currentTimeProgressLabel();
+    }
+
+    function renderList(visibleNodes) {
+      nodeList.replaceChildren();
+      visibleNodes
+        .slice()
+        .sort((a, b) => a.year - b.year)
+        .forEach((node) => {
+          const item = document.createElement("div");
+          item.className = `node-row${node.id === state.selectedId ? " active" : ""}`;
+          item.tabIndex = 0;
+          item.innerHTML = `<time>${formatYear(node.year)}</time><div><strong>${escapeHtml(node.title)}</strong><span>${escapeHtml(phaseNames[node.phase])} · ${escapeHtml(quadrantNames[node.quadrant])}</span></div>`;
+          item.addEventListener("click", () => selectNode(node.id));
+          item.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              selectNode(node.id);
+            }
+          });
+          nodeList.appendChild(item);
+        });
+
+      if (!visibleNodes.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "当前筛选没有匹配节点。";
+        nodeList.appendChild(empty);
+      }
+    }
+
+    const theoryProfiles = {
+      "tech-env": {
+        cellTags: ["walk", "block"],
+        requirementTags: ["REQ_PATH_CONTINUITY", "REQ_OPEN_SHARED_AREA", "REQ_SERVICE_EDGE"],
+        macroCommands: ["extendPath", "bufferEdge", "serviceLink"],
+        ruleChecks: ["连通关系", "入口与通行净空", "边界/服务功能是否过度阻塞"],
+        reading: "偏向把建筑、城市和规划看作可组织的路径、边界、服务和基础设施系统。"
+      },
+      "art-env": {
+        cellTags: ["grey", "sit_block"],
+        requirementTags: ["REQ_GREY_BUFFER", "REQ_GATHERING_POCKET", "REQ_PRIVACY_GRADIENT"],
+        macroCommands: ["placeNiche", "gatherPocket", "welcomeThreshold"],
+        ruleChecks: ["停留单元可达性", "低暴露品质", "停留边界与聚集区域邻接"],
+        reading: "偏向把空间理解为停留、展览、社交、过渡和身体经验的组织。"
+      },
+      "tech-science": {
+        cellTags: ["walk", "invalid"],
+        requirementTags: ["REQ_ACCESSIBILITY", "REQ_LOCKED_CONSTRAINT", "REQ_DISTURBANCE_REDUCTION"],
+        macroCommands: ["serviceLink", "bufferEdge"],
+        ruleChecks: ["语法合法性", "约束条件", "系统边界和既有条件是否被破坏"],
+        reading: "偏向把空间看作仪器、模型、计算、控制和规则系统的可验证对象。"
+      },
+      "art-science": {
+        cellTags: ["grey", "walk"],
+        requirementTags: ["REQ_VISUAL_CONNECTION", "REQ_ACTIVITY_FLEXIBILITY", "REQ_GREY_BUFFER"],
+        macroCommands: ["welcomeThreshold", "placeNiche"],
+        ruleChecks: ["视线联系", "活动切换", "开放与私密之间的过渡关系"],
+        reading: "偏向把科学图像、媒介感知和空间体验作为可转译的语义关系。"
+      }
+    };
+
+    function getTheoryProfile(node) {
+      const fallback = theoryProfiles[node.quadrant] || theoryProfiles["tech-env"];
+      return {
+        ...fallback,
+        ...(node.agentic || {}),
+        reading: node.agentic?.reading || fallback.reading
+      };
+    }
+
+    function semanticRelationsForNode(node) {
+      return graphData.links
+        .filter((link) => link.from === node.id || link.to === node.id)
+        .sort((a, b) => {
+          const typeA = relationTypes.findIndex((type) => type.type === a.type);
+          const typeB = relationTypes.findIndex((type) => type.type === b.type);
+          return typeA - typeB || String(a.label).localeCompare(String(b.label), "zh-CN");
+        });
+    }
+
+    function renderSemanticRelations(node) {
+      const links = semanticRelationsForNode(node);
+      if (!links.length) return `<div class="empty">该节点暂未接入六类主关系。</div>`;
+      const groups = relationTypes
+        .map((type) => ({
+          type,
+          links: links.filter((link) => link.type === type.type)
+        }))
+        .filter((group) => group.links.length);
+      return groups.map((group, index) => {
+        const type = group.type;
+        const items = group.links.map((link) => {
+          const from = nodeMap.get(link.from);
+          const to = nodeMap.get(link.to);
+          const outgoing = link.from === node.id;
+          const peer = outgoing ? to : from;
+          const arrow = outgoing ? "出" : "入";
+          return `<li class="semantic-relation" style="--relation-color:${escapeHtml(type.color || "#737373")}">
+            <strong>${escapeHtml(link.label)} · ${arrow}</strong><br>
+            ${escapeHtml(from?.title || link.from)} → ${escapeHtml(to?.title || link.to)}<br>
+            <span>${escapeHtml(link.directionReason || type.directionRule || "")}${link.evidence ? `；${escapeHtml(link.evidence)}` : ""}${peer ? `；关联节点：${escapeHtml(peer.title)}` : ""}</span>
+          </li>`;
+        }).join("");
+        return `<details class="relation-group" ${index === 0 ? "open" : ""} style="--relation-color:${escapeHtml(type.color || "#737373")}">
+          <summary><span class="line-key" style="--relation-color:${escapeHtml(type.color || "#737373")}"></span><span>${escapeHtml(type.label)}</span><span class="relation-count">${group.links.length}</span></summary>
+          <ul class="relation-list">${items}</ul>
+        </details>`;
+      }).join("");
+    }
+
+    function renderDetail(node) {
+      const theory = getTheoryProfile(node);
+      const zValue = nodeZ(node);
+      const chips = [
+        phaseNames[node.phase],
+        quadrantNames[node.quadrant],
+        node.lane ? `主线 ${node.lane}` : "",
+        `X ${node.x > 0 ? "+" : ""}${node.x.toFixed(2)}`,
+        `Y ${node.y > 0 ? "+" : ""}${node.y.toFixed(2)}`,
+        `Z ${zValue.toFixed(2)}`
+      ].filter(Boolean);
+      const image = node.image
+        ? `<figure class="figure"><img src="${encodeURI(node.image)}" alt="${escapeHtml(node.title)} 图像证据" /><figcaption>${escapeHtml(node.image.replace("./", ""))}${node.imageMode ? ` · ${escapeHtml(node.imageMode)}` : ""}</figcaption></figure>`
+        : `<div class="empty">该节点暂无图像证据。</div>`;
+      const relationItems = Array.from(new Set([
+        ...(node.relations || []),
+        node.sourcePath ? `Markdown 来源：${node.sourcePath}` : "",
+        node.selectionReason ? `保留理由：${node.selectionReason}` : "",
+        node.featureImage ? `图像锚点：第 ${node.featureImageRank} 位；${node.featureImageReason}` : "",
+        node.imageMode ? `图像解析：${node.imageMode}` : "",
+        node.coordinateReason ? `坐标判定：${node.coordinateReason}` : "",
+        node.phase === "ai" && typeof node.layoutZ === "number"
+          ? `统一Z平面：${node.layoutZ.toFixed(2)}；年份仅作信息，不参与Z深度`
+          : typeof node.timeZ === "number" && typeof node.layoutZ === "number"
+            ? `时间Z：${node.timeZ.toFixed(2)}；散布Z：${node.layoutZ.toFixed(2)}`
+            : ""
+      ].filter(Boolean)));
+      const relations = relationItems.length
+        ? `<ul class="relation-list">${relationItems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+        : `<div class="empty">该节点尚未记录关系说明。</div>`;
+      const semanticRelations = renderSemanticRelations(node);
+      const cellTags = theory.cellTags || [];
+      const requirementTags = theory.requirementTags || [];
+      const macroCommands = theory.macroCommands || [];
+      const ruleChecks = theory.ruleChecks || [];
+
+      detailBody.innerHTML = `
+        ${image}
+        <div class="detail-title">
+          <time>${formatYear(node.year)}</time>
+          <h2>${escapeHtml(node.title)}</h2>
+          <p>${escapeHtml(node.summary)}</p>
+        </div>
+        <div class="chips">${chips.map((chip) => `<span class="chip">${escapeHtml(chip)}</span>`).join("")}</div>
+        <div class="coord-card">
+          <div><strong>${node.x.toFixed(2)}</strong><span>X 轴：技术 ⇄ 艺术</span></div>
+          <div><strong>${node.y.toFixed(2)}</strong><span>Y 轴：科学 ⇄ 环境/建筑</span></div>
+          <div><strong>${zValue.toFixed(2)}</strong><span>Z 轴：时间接近当下</span></div>
+        </div>
+        <section>
+          <div class="control-label">来源与定位</div>
+          ${relations}
+        </section>
+        <section>
+          <div class="control-label">六类主关系</div>
+          ${semanticRelations}
+        </section>
+        <section>
+          <div class="control-label">Agentic Building 语义映射</div>
+          <ul class="relation-list">
+            <li><strong>空间状态标签：</strong>${escapeHtml(cellTags.join(" / "))}</li>
+            <li><strong>需求标签：</strong>${escapeHtml(requirementTags.join(" / "))}</li>
+            <li><strong>宏命令模板：</strong>${escapeHtml(macroCommands.join(" / "))}</li>
+            <li><strong>规则校验重点：</strong>${escapeHtml(ruleChecks.join(" / "))}</li>
+            <li><strong>解释：</strong>${escapeHtml(theory.reading)}</li>
+          </ul>
+        </section>
+      `;
+    }
+
+    function renderEmptyDetail() {
+      detailBody.innerHTML = `
+        <div class="empty detail-empty">
+          <strong>未选择节点</strong>
+          <span>当前显示全局关系视图。</span>
+        </div>
+      `;
+    }
+
+    function selectNode(id) {
+      if (!nodeMap.has(id)) return;
+      state.selectedId = id;
+      const node = nodeMap.get(id);
+      selectedReadout.textContent = node.title;
+      renderDetail(node);
+      redrawScene();
+    }
+
+    function updateVisibility(options = {}) {
+      const renderNodeList = options.renderNodeList !== false;
+      const visibleNodes = graphData.nodes.filter(isVisible);
+      const visibleIds = new Set(visibleNodes.map((node) => node.id));
+      const neighbors = selectedNeighborIds();
+
+      document.querySelectorAll(".node").forEach((group) => {
+        const id = group.dataset.id;
+        const visible = visibleIds.has(id);
+        group.classList.toggle("hidden", !visible);
+        group.classList.toggle("selected", id === state.selectedId);
+      });
+
+      document.querySelectorAll(".node-depth").forEach((group) => {
+        const visible = visibleIds.has(group.dataset.id);
+        group.classList.toggle("hidden", !visible);
+      });
+
+      document.querySelectorAll(".feature-image-card").forEach((group) => {
+        const id = group.dataset.id;
+        const node = nodeMap.get(id);
+        const visible = Boolean(node?.featureImage && visibleIds.has(id));
+        const selected = id === state.selectedId;
+        const neighbor = neighbors.has(id);
+        group.classList.toggle("hidden", !visible);
+        group.classList.toggle("selected-image", selected);
+        group.classList.toggle("neighbor-image", neighbor);
+        group.classList.toggle("dim", Boolean(state.selectedId && !selected && !neighbor));
+      });
+
+      document.querySelectorAll(".node-label").forEach((label) => {
+        const id = label.dataset.id;
+        const node = nodeMap.get(id);
+        const selected = id === state.selectedId;
+        const neighbor = neighbors.has(id);
+        const visible = node ? shouldShowLabel(node, visibleIds) : false;
+        label.classList.toggle("hidden", !visible);
+        label.classList.toggle("selected-label", selected);
+        label.classList.toggle("neighbor-label", neighbor);
+        label.classList.toggle("dim", Boolean(state.selectedId && !selected && !neighbor && node?.phase !== "ciam" && node?.phase !== "ai"));
+      });
+
+      document.querySelectorAll(".link").forEach((link) => {
+        const rawLink = graphData.links.find((item) => item.id === link.dataset.id) || {
+          from: link.dataset.from,
+          to: link.dataset.to,
+          type: link.dataset.type
+        };
+        const linkVisible = isLinkVisible(rawLink, visibleIds);
+        const focused = link.dataset.from === state.selectedId || link.dataset.to === state.selectedId;
+        const filtered = state.activeRelations.size < relationTypes.length || state.relationMode !== "all";
+        link.classList.toggle("hidden", !linkVisible);
+        link.classList.toggle("focus-link", linkVisible && (focused || filtered));
+        link.classList.remove("dim-link");
+      });
+
+      totalCount.textContent = String(visibleNodes.length);
+      filterReadout.textContent = `${phaseNames[state.phase]} / ${quadrantNames[state.quadrant]}`;
+      drawProjectionViews(visibleNodes, visibleIds, neighbors);
+      updateTimelineProgress();
+      if (renderNodeList) renderList(visibleNodes);
+    }
+
+    function updateViewReadout() {
+      const playback = state.playing ? " / 播放中" : "";
+      const timePlayback = state.timePlaying ? ` / 时间 ${Math.round(state.timeProgress * 100)}%` : "";
+      viewReadout.textContent = `旋转 ${Math.round(state.view.yaw)}° / 俯仰 ${Math.round(state.view.pitch)}° / 缩放 ${Math.round(state.view.zoom * 100)}%${playback}${timePlayback}`;
+    }
+
+    function currentViewBox() {
+      const width = defaultViewBox.width / state.view.zoom;
+      const height = defaultViewBox.height / state.view.zoom;
+      return {
+        x: state.view.centerX - width / 2,
+        y: state.view.centerY - height / 2,
+        width,
+        height
+      };
+    }
+
+    function applyViewBox() {
+      const box = currentViewBox();
+      graph.setAttribute(
+        "viewBox",
+        `${box.x.toFixed(1)} ${box.y.toFixed(1)} ${box.width.toFixed(1)} ${box.height.toFixed(1)}`
+      );
+      updateViewReadout();
+    }
+
+    function svgPointFromClient(clientX, clientY, box = currentViewBox()) {
+      const rect = graph.getBoundingClientRect();
+      if (!rect.width || !rect.height) {
+        return {
+          x: box.x + box.width / 2,
+          y: box.y + box.height / 2
+        };
+      }
+      return {
+        x: box.x + ((clientX - rect.left) / rect.width) * box.width,
+        y: box.y + ((clientY - rect.top) / rect.height) * box.height
+      };
+    }
+
+    function setZoom(nextZoom, anchor = null) {
+      const oldBox = currentViewBox();
+      const oldZoom = state.view.zoom;
+      const zoom = clamp(nextZoom, zoomBounds.min, zoomBounds.max);
+      if (Math.abs(zoom - oldZoom) < 0.001) return;
+      state.view.zoom = zoom;
+      const newWidth = defaultViewBox.width / zoom;
+      const newHeight = defaultViewBox.height / zoom;
+      if (anchor) {
+        const point = svgPointFromClient(anchor.clientX, anchor.clientY, oldBox);
+        const ratioX = (point.x - oldBox.x) / oldBox.width;
+        const ratioY = (point.y - oldBox.y) / oldBox.height;
+        state.view.centerX = point.x - (ratioX - 0.5) * newWidth;
+        state.view.centerY = point.y - (ratioY - 0.5) * newHeight;
+      }
+      applyViewBox();
+    }
+
+    function updatePlayButton() {
+      playButton.classList.toggle("active", state.playing);
+      playButton.textContent = state.playing ? "Ⅱ" : "▶";
+      playButton.setAttribute("aria-pressed", String(state.playing));
+      playButton.setAttribute("aria-label", state.playing ? "暂停自动旋转" : "播放顺时针自动旋转");
+      playButton.title = state.playing ? "暂停自动旋转" : "播放顺时针自动旋转";
+      updateViewReadout();
+    }
+
+    function updateTimePlayButton() {
+      timePlayButton.classList.toggle("active", state.timePlaying);
+      timePlayButton.textContent = state.timePlaying ? "ZⅡ" : "Z▶";
+      timePlayButton.setAttribute("aria-pressed", String(state.timePlaying));
+      timePlayButton.setAttribute("aria-label", state.timePlaying ? "暂停时间线播放" : "按 Z 轴时间线播放节点出现");
+      timePlayButton.title = state.timePlaying ? "暂停时间线播放" : "按 Z 轴时间线播放节点出现";
+      updateTimelineProgress();
+      updateViewReadout();
+    }
+
+    function stopPlayback() {
+      state.playing = false;
+      state.lastFrameTime = null;
+      if (state.animationFrame) {
+        cancelAnimationFrame(state.animationFrame);
+        state.animationFrame = null;
+      }
+      updatePlayButton();
+    }
+
+    function playbackStep(timestamp) {
+      if (!state.playing) return;
+      if (state.lastFrameTime === null) state.lastFrameTime = timestamp;
+      const elapsed = Math.min(80, Math.max(0, timestamp - state.lastFrameTime));
+      state.lastFrameTime = timestamp;
+      state.view.yaw = normalizeYaw(state.view.yaw + state.rotationSpeed * elapsed / 1000);
+      redrawScene({ renderNodeList: false });
+      state.animationFrame = requestAnimationFrame(playbackStep);
+    }
+
+    function startPlayback() {
+      if (state.playing) return;
+      state.playing = true;
+      state.lastFrameTime = null;
+      updatePlayButton();
+      state.animationFrame = requestAnimationFrame(playbackStep);
+    }
+
+    function togglePlayback() {
+      if (state.playing) {
+        stopPlayback();
+      } else {
+        startPlayback();
+      }
+    }
+
+    function stopTimePlayback({ complete = false } = {}) {
+      state.timePlaying = false;
+      state.timeLastFrameTime = null;
+      if (state.timeAnimationFrame) {
+        cancelAnimationFrame(state.timeAnimationFrame);
+        state.timeAnimationFrame = null;
+      }
+      if (complete) state.timeProgress = 1;
+      updateTimePlayButton();
+      redrawScene();
+    }
+
+    function timePlaybackStep(timestamp) {
+      if (!state.timePlaying) return;
+      if (state.timeLastFrameTime === null) state.timeLastFrameTime = timestamp;
+      const elapsed = Math.min(120, Math.max(0, timestamp - state.timeLastFrameTime));
+      state.timeLastFrameTime = timestamp;
+      state.timeProgress = clamp(state.timeProgress + elapsed / state.timeDuration, 0, 1);
+      redrawScene({ renderNodeList: false });
+      if (state.timeProgress >= 0.999) {
+        stopTimePlayback({ complete: true });
+        return;
+      }
+      state.timeAnimationFrame = requestAnimationFrame(timePlaybackStep);
+    }
+
+    function startTimePlayback() {
+      if (state.timePlaying) return;
+      if (state.timeProgress >= 0.999) state.timeProgress = 0;
+      state.timePlaying = true;
+      state.timeLastFrameTime = null;
+      updateTimePlayButton();
+      redrawScene();
+      state.timeAnimationFrame = requestAnimationFrame(timePlaybackStep);
+    }
+
+    function toggleTimePlayback() {
+      if (state.timePlaying) {
+        stopTimePlayback();
+      } else {
+        startTimePlayback();
+      }
+    }
+
+    function resetViewport() {
+      state.view.zoom = 1;
+      state.view.centerX = defaultViewBox.x + defaultViewBox.width / 2;
+      state.view.centerY = defaultViewBox.y + defaultViewBox.height / 2;
+      applyViewBox();
+    }
+
+    function redrawScene(options = {}) {
+      drawGrid();
+      drawLinks();
+      drawNodes();
+      updateVisibility(options);
+      applyViewBox();
+    }
+
+    function setView(yaw, pitch) {
+      state.view.yaw = normalizeYaw(yaw);
+      state.view.pitch = clampPitch(pitch);
+      redrawScene();
+    }
+
+    function focusAiPlaneView() {
+      stopPlayback();
+      state.view.zoom = 1;
+      state.view.centerX = defaultViewBox.x + defaultViewBox.width / 2;
+      state.view.centerY = defaultViewBox.y + defaultViewBox.height / 2;
+      setView(0, -72);
+    }
+
+    function exportTimestamp() {
+      const now = new Date();
+      return [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0"),
+        "-",
+        String(now.getHours()).padStart(2, "0"),
+        String(now.getMinutes()).padStart(2, "0"),
+        String(now.getSeconds()).padStart(2, "0")
+      ].join("");
+    }
+
+    function canvasToPngBlob(canvas) {
+      return new Promise((resolve, reject) => {
+        try {
+          canvas.toBlob((blob) => {
+            if (blob) {
+              resolve(blob);
+            } else {
+              reject(new Error("PNG 生成失败"));
+            }
+          }, "image/png");
+        } catch (error) {
+          reject(error);
+        }
+      });
+    }
+
+    function collectExportStyleText() {
+      return Array.from(document.querySelectorAll("style"))
+        .map((style) => style.textContent || "")
+        .join("\n");
+    }
+
+    function exportCssVariableText() {
+      const styles = getComputedStyle(document.documentElement);
+      return [
+        "--black",
+        "--ink",
+        "--text",
+        "--muted",
+        "--line",
+        "--line-strong",
+        "--paper",
+        "--panel",
+        "--panel-soft",
+        "--chip",
+        "--shadow",
+        "--radius"
+      ].map((name) => `${name}: ${styles.getPropertyValue(name)};`).join("");
+    }
+
+    function loadImageFromUrl(url) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.addEventListener("load", () => resolve(image));
+        image.addEventListener("error", () => reject(new Error("高清 SVG 图层渲染失败")));
+        image.src = url;
+      });
+    }
+
+    function exportImageElements(root) {
+      return Array.from(root.querySelectorAll("img[src], image[href], image[xlink\\:href]"));
+    }
+
+    function imageReference(element) {
+      return element.getAttribute("src")
+        || element.getAttribute("href")
+        || element.getAttributeNS("http://www.w3.org/1999/xlink", "href")
+        || element.getAttribute("xlink:href")
+        || "";
+    }
+
+    function exportImageKind(element) {
+      if (element.closest("#imageLayer .feature-image-card")) return "主图节点图片卡片";
+      if (element.closest(".detail")) return "左侧详情图片";
+      return "其他 img/image";
+    }
+
+    function exportImageTitle(element) {
+      const featureTitle = element.closest(".feature-image-card")?.querySelector("title")?.textContent;
+      return featureTitle || element.getAttribute("alt") || "";
+    }
+
+    function safeDecodeUrl(value) {
+      try {
+        return decodeURI(value);
+      } catch (error) {
+        return value;
+      }
+    }
+
+    function exportImageDisplayPath(entry) {
+      const rawUrl = entry.rawUrl || "";
+      if (rawUrl && !rawUrl.startsWith("data:") && !rawUrl.startsWith("blob:")) return safeDecodeUrl(rawUrl);
+      return safeDecodeUrl(entry.absoluteUrl || rawUrl || "");
+    }
+
+    function exportImageErrorText(error, absoluteUrl) {
+      const message = error?.message || String(error || "图片读取失败");
+      if (absoluteUrl?.startsWith("file:") || /URL scheme "file" is not supported|Failed to fetch/i.test(message)) {
+        return "本地图片读取被浏览器阻止";
+      }
+      return message;
+    }
+
+    function setImageReference(element, value) {
+      if (element.tagName.toLowerCase() === "img") {
+        element.setAttribute("src", value);
+        return;
+      }
+      element.setAttribute("href", value);
+      element.setAttributeNS("http://www.w3.org/1999/xlink", "href", value);
+    }
+
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.addEventListener("load", () => resolve(reader.result));
+        reader.addEventListener("error", () => reject(reader.error || new Error("图片读取失败")));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function urlToDataUrl(rawUrl, absoluteUrl) {
+      if (!rawUrl || rawUrl.startsWith("data:") || rawUrl.startsWith("blob:")) return rawUrl;
+      const response = await fetch(absoluteUrl);
+      if (!response.ok) throw new Error(`图片加载失败 ${response.status}: ${absoluteUrl}`);
+      return blobToDataUrl(await response.blob());
+    }
+
+    async function collectExportImageDataUrls(source, cache = new Map()) {
+      const entries = await Promise.all(exportImageElements(source).map(async (element) => {
+        const rawUrl = imageReference(element);
+        const entry = {
+          ok: true,
+          rawUrl,
+          absoluteUrl: rawUrl,
+          dataUrl: "",
+          kind: exportImageKind(element),
+          title: exportImageTitle(element),
+          error: ""
+        };
+        if (!rawUrl) return entry;
+        try {
+          const absoluteUrl = rawUrl.startsWith("data:") || rawUrl.startsWith("blob:")
+            ? rawUrl
+            : new URL(rawUrl, document.baseURI).href;
+          entry.absoluteUrl = absoluteUrl;
+          if (!cache.has(absoluteUrl)) cache.set(absoluteUrl, urlToDataUrl(rawUrl, absoluteUrl));
+          entry.dataUrl = await cache.get(absoluteUrl);
+          return entry;
+        } catch (error) {
+          entry.ok = false;
+          entry.error = exportImageErrorText(error, entry.absoluteUrl);
+          return entry;
+        }
+      }));
+      return {
+        entries,
+        failures: entries.filter((entry) => !entry.ok)
+      };
+    }
+
+    function exportImagePlaceholderDataUrl(entry) {
+      const label = entry.kind || "图片";
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><rect width="320" height="220" fill="#f2f2f2"/><rect x="8" y="8" width="304" height="204" fill="none" stroke="#777" stroke-width="2"/><text x="160" y="102" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#333">图片无法内联</text><text x="160" y="130" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#666">${label}</text></svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    function applyExportImageDataUrls(root, imageReport, options = {}) {
+      const failureMode = options.failureMode || "preserve";
+      const entries = Array.isArray(imageReport) ? imageReport : imageReport.entries;
+      exportImageElements(root).forEach((element, index) => {
+        const entry = entries[index];
+        if (!entry) return;
+        if (entry.ok && entry.dataUrl) {
+          setImageReference(element, entry.dataUrl);
+        } else if (!entry.ok && failureMode === "placeholder") {
+          setImageReference(element, exportImagePlaceholderDataUrl(entry));
+        }
+      });
+    }
+
+    function cloneSvgForExport(sourceSvg, imageReport, failureMode = "preserve") {
+      const clone = sourceSvg.cloneNode(true);
+      const sourceRect = sourceSvg.getBoundingClientRect();
+      const viewBox = sourceSvg.getAttribute("viewBox")
+        || `0 0 ${Math.round(sourceRect.width)} ${Math.round(sourceRect.height)}`;
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("width", Math.max(1, Math.round(sourceRect.width)));
+      clone.setAttribute("height", Math.max(1, Math.round(sourceRect.height)));
+      clone.setAttribute("viewBox", viewBox);
+      applyExportImageDataUrls(clone, imageReport, { failureMode });
+      const defs = clone.querySelector("defs")
+        || clone.insertBefore(document.createElementNS("http://www.w3.org/2000/svg", "defs"), clone.firstChild);
+      const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+      style.textContent = `:root{${exportCssVariableText()}}\n${collectExportStyleText()}`;
+      defs.insertBefore(style, defs.firstChild);
+      return clone;
+    }
+
+    async function drawSvgCloneToCanvas(context, clone, rect, sourceRect, scale) {
+      const svgText = new XMLSerializer().serializeToString(clone);
+      const svgUrl = URL.createObjectURL(new Blob([svgText], { type: "image/svg+xml;charset=utf-8" }));
+      try {
+        const image = await loadImageFromUrl(svgUrl);
+        context.drawImage(
+          image,
+          Math.round((rect.left - sourceRect.left) * scale),
+          Math.round((rect.top - sourceRect.top) * scale),
+          Math.round(rect.width * scale),
+          Math.round(rect.height * scale)
+        );
+      } finally {
+        URL.revokeObjectURL(svgUrl);
+      }
+    }
+
+    async function drawSvgLayerToCanvas(context, sourceSvg, sourceRect, scale, cache, reports) {
+      if (!sourceSvg) return;
+      const rect = sourceSvg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const imageReport = await collectExportImageDataUrls(sourceSvg, cache);
+      reports.push(imageReport);
+      const failureMode = imageReport.failures.length ? "placeholder" : "preserve";
+      const clone = cloneSvgForExport(sourceSvg, imageReport, failureMode);
+      try {
+        await drawSvgCloneToCanvas(context, clone, rect, sourceRect, scale);
+      } catch (error) {
+        if (!imageReport.failures.length) throw error;
+        const retryClone = cloneSvgForExport(sourceSvg, imageReport, "placeholder");
+        await drawSvgCloneToCanvas(context, retryClone, rect, sourceRect, scale);
+      }
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function setExportButtonState(exporting) {
+      export8kButton.disabled = exporting;
+      export8kButton.textContent = exporting ? "..." : "⇩";
+      export8kButton.title = exporting ? "正在导出 8K PNG" : "导出 8K PNG 图片";
+      export8kButton.setAttribute("aria-label", export8kButton.title);
+    }
+
+    function normalizeExportClone(clonedDocument, imageReport, failureMode = "preserve") {
+      const clonedButton = clonedDocument.getElementById("export8kButton");
+      if (clonedButton) {
+        clonedButton.disabled = false;
+        clonedButton.textContent = "⇩";
+        clonedButton.title = "导出 8K PNG 图片";
+        clonedButton.setAttribute("aria-label", clonedButton.title);
+      }
+      const clonedApp = clonedDocument.querySelector(".app");
+      if (clonedApp) {
+        clonedApp.style.width = `${window.innerWidth}px`;
+        clonedApp.style.height = `${window.innerHeight}px`;
+        clonedApp.style.overflow = "hidden";
+      }
+      const clonedGraphShell = clonedDocument.querySelector(".graph-shell");
+      if (clonedGraphShell) clonedGraphShell.style.background = "transparent";
+      const clonedGraphMain = clonedDocument.querySelector(".graph-main");
+      if (clonedGraphMain) clonedGraphMain.style.background = "transparent";
+      [
+        clonedDocument.getElementById("graph"),
+        clonedDocument.getElementById("projectionXY"),
+        clonedDocument.getElementById("projectionYZ"),
+        clonedDocument.getElementById("projectionXZ")
+      ].forEach((svg) => {
+        if (svg) svg.style.visibility = "hidden";
+      });
+      applyExportImageDataUrls(clonedDocument, imageReport, { failureMode });
+    }
+
+    function uniqueExportImageFailures(reports) {
+      const seen = new Set();
+      const failures = [];
+      reports.forEach((report) => {
+        report.failures.forEach((entry) => {
+          const key = `${entry.kind}|${entry.rawUrl || entry.absoluteUrl}`;
+          if (seen.has(key)) return;
+          seen.add(key);
+          failures.push(entry);
+        });
+      });
+      return failures;
+    }
+
+    function recommendedExportHttpUrl() {
+      const fileName = location.pathname.split("/").pop() || "space-knowledge-graph-ciam.html";
+      return `http://127.0.0.1:4326/${fileName}`;
+    }
+
+    function fileProtocolExportMessage() {
+      return [
+        "当前页面通过 file:// 打开，浏览器会阻止导出时读取本地图片。",
+        "请使用本地服务地址打开后再导出：",
+        recommendedExportHttpUrl()
+      ].join("\n");
+    }
+
+    function logExportImageFailures(failures, contextLabel) {
+      if (!failures.length) return;
+      window.__ciamExportImageFailures = failures;
+      console.warn(contextLabel, failures.map((entry) => ({
+        kind: entry.kind,
+        path: exportImageDisplayPath(entry),
+        title: entry.title,
+        error: entry.error,
+        absoluteUrl: entry.absoluteUrl
+      })));
+    }
+
+    function formatExportImageFailures(failures, limit = 3) {
+      const counts = failures.reduce((acc, entry) => {
+        acc[entry.kind] = (acc[entry.kind] || 0) + 1;
+        return acc;
+      }, {});
+      const countText = Object.entries(counts).map(([kind, count]) => `${kind} ${count}`).join("，");
+      const samples = failures.slice(0, limit).map((entry, index) => {
+        const title = entry.title ? `（${entry.title}）` : "";
+        return `${index + 1}. [${entry.kind}] ${exportImageDisplayPath(entry)}${title}`;
+      }).join("\n");
+      const more = failures.length > limit ? `\n另有 ${failures.length - limit} 张未列出，完整诊断见浏览器控制台。` : "";
+      return `${failures.length} 张图片未能读取并内联（${countText}）：\n${samples}${more}`;
+    }
+
+    function exportFailureAlertMessage(error, reports) {
+      const failures = uniqueExportImageFailures(reports);
+      const message = error?.message || String(error || "未知错误");
+      const localBlocked = location.protocol === "file:" || /SecurityError|Tainted|taint|file|Failed to fetch/i.test(message);
+      if (failures.length) {
+        const hint = localBlocked
+          ? "本地图片读取被浏览器阻止，请使用 http://127.0.0.1:4326 打开页面后重试。"
+          : "图片读取或渲染失败。";
+        return `${hint}\n${formatExportImageFailures(failures)}`;
+      }
+      if (localBlocked) return "本地图片读取被浏览器阻止，请使用 http://127.0.0.1:4326 打开页面后重试。";
+      return message;
+    }
+
+    async function exportCurrentViewAs8kPng() {
+      if (state.exporting) return;
+      if (location.protocol === "file:") {
+        window.alert(fileProtocolExportMessage());
+        return;
+      }
+      if (typeof window.html2canvas !== "function") {
+        window.alert("导出失败：html2canvas 本地库未加载。");
+        return;
+      }
+      const source = document.querySelector(".app");
+      if (!source) return;
+      const sourceRect = source.getBoundingClientRect();
+      const sourceWidth = Math.round(sourceRect.width);
+      const sourceHeight = Math.round(sourceRect.height);
+      if (!sourceWidth || !sourceHeight) return;
+      state.exporting = true;
+      setExportButtonState(true);
+      const imageCache = new Map();
+      const imageReports = [];
+      try {
+        if (document.fonts?.ready) await document.fonts.ready;
+        const imageReport = await collectExportImageDataUrls(source, imageCache);
+        imageReports.push(imageReport);
+        const targetWidth = 7680;
+        const scale = targetWidth / sourceWidth;
+        const overlayOptions = (failureMode) => ({
+          backgroundColor: null,
+          width: sourceWidth,
+          height: sourceHeight,
+          windowWidth: sourceWidth,
+          windowHeight: sourceHeight,
+          scrollX: 0,
+          scrollY: 0,
+          scale,
+          useCORS: true,
+          allowTaint: false,
+          imageTimeout: 30000,
+          foreignObjectRendering: false,
+          logging: false,
+          removeContainer: true,
+          onclone: (clonedDocument) => normalizeExportClone(clonedDocument, imageReport, failureMode)
+        });
+        let overlayCanvas;
+        try {
+          overlayCanvas = await window.html2canvas(source, overlayOptions("preserve"));
+        } catch (error) {
+          if (!imageReport.failures.length) throw error;
+          overlayCanvas = await window.html2canvas(source, overlayOptions("placeholder"));
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = overlayCanvas.width;
+        canvas.height = overlayCanvas.height;
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        await drawSvgLayerToCanvas(context, graph, sourceRect, scale, imageCache, imageReports);
+        context.drawImage(overlayCanvas, 0, 0);
+        await drawSvgLayerToCanvas(context, projectionSvgs.xy, sourceRect, scale, imageCache, imageReports);
+        await drawSvgLayerToCanvas(context, projectionSvgs.yz, sourceRect, scale, imageCache, imageReports);
+        await drawSvgLayerToCanvas(context, projectionSvgs.xz, sourceRect, scale, imageCache, imageReports);
+        const pngBlob = await canvasToPngBlob(canvas);
+        downloadBlob(pngBlob, `ciam-space-graph-8k-${exportTimestamp()}.png`);
+        const failures = uniqueExportImageFailures(imageReports);
+        if (failures.length) {
+          logExportImageFailures(failures, "CIAM 8K 导出图片读取诊断");
+          window.alert(`导出完成，但 ${formatExportImageFailures(failures)}`);
+        }
+      } catch (error) {
+        console.error(error);
+        logExportImageFailures(uniqueExportImageFailures(imageReports), "CIAM 8K 导出失败图片诊断");
+        window.alert(`导出失败：${exportFailureAlertMessage(error, imageReports)}`);
+      } finally {
+        state.exporting = false;
+        setExportButtonState(false);
+      }
+    }
+
+    window.exportCiamGraph8k = exportCurrentViewAs8kPng;
+
+    function bindControls() {
+      document.querySelectorAll("#phaseButtons button").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.phase = button.dataset.filter;
+          document.querySelectorAll("#phaseButtons button").forEach((item) => item.classList.toggle("active", item === button));
+          if (state.phase === "ai") {
+            focusAiPlaneView();
+          } else {
+            redrawScene();
+          }
+        });
+      });
+
+      document.querySelectorAll("#quadrantButtons button").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.quadrant = button.dataset.quadrant;
+          document.querySelectorAll("#quadrantButtons button").forEach((item) => item.classList.toggle("active", item === button));
+          redrawScene();
+        });
+      });
+
+      searchInput.addEventListener("input", () => {
+        state.query = searchInput.value;
+        redrawScene();
+      });
+
+      playButton.addEventListener("click", togglePlayback);
+      timePlayButton.addEventListener("click", toggleTimePlayback);
+
+      rotateLeftButton.addEventListener("click", () => {
+        setView(state.view.yaw - 22.5, state.view.pitch);
+      });
+
+      rotateRightButton.addEventListener("click", () => {
+        setView(state.view.yaw + 22.5, state.view.pitch);
+      });
+
+      isoViewButton.addEventListener("click", () => {
+        setView(isometricView.yaw, isometricView.pitch);
+      });
+
+      zoomOutButton.addEventListener("click", () => {
+        setZoom(state.view.zoom / 1.18);
+      });
+
+      zoomInButton.addEventListener("click", () => {
+        setZoom(state.view.zoom * 1.18);
+      });
+
+      labelsButton.addEventListener("click", () => {
+        state.labels = !state.labels;
+        labelsButton.classList.toggle("active", state.labels);
+        redrawScene();
+      });
+
+      export8kButton.addEventListener("click", exportCurrentViewAs8kPng);
+
+      fitButton.addEventListener("click", () => {
+        resetViewport();
+        setView(288, -54);
+      });
+
+      graph.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        const factor = event.deltaY > 0 ? 0.88 : 1.14;
+        setZoom(state.view.zoom * factor, { clientX: event.clientX, clientY: event.clientY });
+      }, { passive: false });
+
+      const drag = {
+        active: false,
+        pointerId: null,
+        mode: "rotate",
+        x: 0,
+        y: 0,
+        yaw: state.view.yaw,
+        pitch: state.view.pitch,
+        centerX: state.view.centerX,
+        centerY: state.view.centerY,
+        boxWidth: defaultViewBox.width,
+        boxHeight: defaultViewBox.height,
+        moved: false,
+        lastPanAt: 0
+      };
+
+      graph.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) return;
+        const panMode = event.shiftKey;
+        if (!panMode && event.target.closest && event.target.closest(".node, .feature-image-card")) return;
+        const box = currentViewBox();
+        drag.active = true;
+        drag.pointerId = event.pointerId;
+        drag.mode = panMode ? "pan" : "rotate";
+        drag.x = event.clientX;
+        drag.y = event.clientY;
+        drag.yaw = state.view.yaw;
+        drag.pitch = state.view.pitch;
+        drag.centerX = state.view.centerX;
+        drag.centerY = state.view.centerY;
+        drag.boxWidth = box.width;
+        drag.boxHeight = box.height;
+        drag.moved = false;
+        graph.classList.add("dragging");
+        graph.setPointerCapture(event.pointerId);
+        event.preventDefault();
+      });
+
+      graph.addEventListener("pointermove", (event) => {
+        if (!drag.active || event.pointerId !== drag.pointerId) return;
+        if ((event.buttons & 1) !== 1) return;
+        const deltaX = event.clientX - drag.x;
+        const deltaY = event.clientY - drag.y;
+        if (Math.hypot(deltaX, deltaY) > 3) drag.moved = true;
+        if (drag.mode === "pan") {
+          const rect = graph.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          state.view.centerX = drag.centerX - deltaX / rect.width * drag.boxWidth;
+          state.view.centerY = drag.centerY - deltaY / rect.height * drag.boxHeight;
+          applyViewBox();
+          return;
+        }
+        setView(drag.yaw + deltaX * 0.42, drag.pitch - deltaY * 0.28);
+      });
+
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach((eventName) => {
+        graph.addEventListener(eventName, (event) => {
+          if (!drag.active || (event.pointerId !== undefined && event.pointerId !== drag.pointerId)) return;
+          if (drag.mode === "pan" && drag.moved) drag.lastPanAt = Date.now();
+          drag.active = false;
+          drag.pointerId = null;
+          drag.mode = "rotate";
+          graph.classList.remove("dragging");
+        });
+      });
+
+      graph.addEventListener("click", (event) => {
+        if (Date.now() - drag.lastPanAt > 250) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }, true);
+    }
+
+    function init() {
+      timeRangeMeta.textContent = `${graphData.minYear}-${graphData.maxYear}`;
+      if (graphData.summary?.nonCiamRuntimeNodes) {
+        const aiCount = graphData.summary.aiEraNodes || graphData.summary.byPhase?.["AI 时代"] || 0;
+        runtimeModeMeta.textContent = `${graphData.summary.byPhase?.["CIAM 核心"] || 0}+${graphData.summary.nonCiamRuntimeNodes}${aiCount ? `+${aiCount}AI` : ""}`;
+      }
+      labelsButton.classList.toggle("active", state.labels);
+      updatePlayButton();
+      updateTimePlayButton();
+      renderRelationMarkers();
+      renderRelationLegend();
+      renderRelationButtons();
+      renderRelationModeButtons();
+      renderRelationOverview();
+      applyViewBox();
+      drawTimeline();
+      bindControls();
+      renderEmptyDetail();
+      redrawScene();
+    }
+
+    init();
+  </script>
+</body>
+</html>
